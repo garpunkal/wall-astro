@@ -1,0 +1,319 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+---
+
+<BaseLayout title="Collections & Favorites — WallAstro" activeNav="collections">
+  <section class="wall-container px-3 py-6 sm:px-5">
+    <!-- Top Header -->
+    <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/8 pb-5">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-zinc-100 sm:text-2xl">
+          Local Favorites & Collections
+        </h1>
+        <p class="mt-1 text-xs text-zinc-400">
+          Stored privately in your browser. Organize wallpapers into custom collections or export a JSON backup anytime.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="export-collections-btn"
+          type="button"
+          class="rounded-lg border border-white/10 bg-surface-850 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-cyan-400/40 hover:text-cyan-200"
+        >
+          Export JSON
+        </button>
+        <label
+          class="cursor-pointer rounded-lg border border-white/10 bg-surface-850 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:border-cyan-400/40 hover:text-cyan-200"
+        >
+          Import JSON
+          <input id="import-collections-input" type="file" accept="application/json" class="hidden" />
+        </label>
+      </div>
+    </div>
+
+    <!-- Layout: Sidebar + Grid -->
+    <div class="mt-6 flex flex-col gap-6 lg:flex-row">
+      <!-- Collections Sidebar -->
+      <aside class="w-full shrink-0 lg:w-64">
+        <div class="rounded-xl border border-white/8 bg-surface-900/80 p-3.5">
+          <h2 class="px-1 text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+            Your Collections
+          </h2>
+          <div id="collections-nav" class="mt-2.5 flex flex-col gap-1"></div>
+
+          <form id="create-collection-form" class="mt-4 flex gap-1.5 border-t border-white/8 pt-3.5">
+            <input
+              id="create-collection-input"
+              type="text"
+              placeholder="New collection..."
+              maxlength="48"
+              class="min-w-0 flex-1 rounded-md border border-white/10 bg-surface-950 px-2.5 py-1.5 text-xs text-zinc-100 placeholder-zinc-500 focus:border-cyan-400/50 focus:outline-none"
+            />
+            <button
+              type="submit"
+              class="rounded-md bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400"
+            >
+              Create
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <!-- Active Collection Content -->
+      <div class="min-w-0 flex-1">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <h2 id="active-collection-title" class="text-lg font-semibold text-zinc-100">
+              All Saved
+            </h2>
+            <span
+              id="active-collection-count"
+              class="rounded-full border border-white/10 bg-surface-850 px-2.5 py-0.5 font-mono text-xs text-zinc-300"
+            >
+              0
+            </span>
+          </div>
+
+          <div id="collection-actions" class="hidden items-center gap-2">
+            <button
+              id="rename-collection-btn"
+              type="button"
+              class="rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-xs text-zinc-300 transition hover:border-white/25 hover:text-white"
+            >
+              Rename
+            </button>
+            <button
+              id="delete-collection-btn"
+              type="button"
+              class="rounded-md border border-rose-400/30 bg-rose-500/10 px-2.5 py-1 text-xs text-rose-300 transition hover:bg-rose-500/20"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+
+        <div
+          id="collections-grid"
+          class="wall-fluid-grid"
+        ></div>
+
+        <div
+          id="collections-empty"
+          class="hidden rounded-xl border border-dashed border-white/10 bg-surface-900/50 px-6 py-16 text-center"
+        >
+          <p class="text-base font-semibold text-zinc-200">Nothing saved here yet</p>
+          <p class="mt-1 text-xs text-zinc-400">
+            Click the heart icon on any wallpaper in the gallery to add it to Favorites or a custom collection.
+          </p>
+          <a
+            href="/"
+            class="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-cyan-400"
+          >
+            Browse Wallpapers →
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import {
+      COLLECTIONS_EVENT,
+      createCollection,
+      deleteCollection,
+      exportCollectionsJson,
+      FAVORITES_ID,
+      getAllSavedWallpapers,
+      getCollections,
+      importCollectionsJson,
+      removeFromCollection,
+      renameCollection,
+      toggleFavorite,
+    } from '@/lib/client/collections';
+    import { wallpaperModal } from '@/lib/client/modal';
+    import { createWallpaperCardElement, escapeHtml, showToast } from '@/lib/client/ui-helpers';
+    import type { Wallpaper } from '@/lib/types';
+
+    const navEl = document.getElementById('collections-nav');
+    const gridEl = document.getElementById('collections-grid');
+    const emptyEl = document.getElementById('collections-empty');
+    const titleEl = document.getElementById('active-collection-title');
+    const countEl = document.getElementById('active-collection-count');
+    const actionsEl = document.getElementById('collection-actions');
+    const createForm = document.getElementById('create-collection-form') as HTMLFormElement | null;
+    const createInput = document.getElementById('create-collection-input') as HTMLInputElement | null;
+    const renameBtn = document.getElementById('rename-collection-btn');
+    const deleteBtn = document.getElementById('delete-collection-btn');
+    const exportBtn = document.getElementById('export-collections-btn');
+    const importInput = document.getElementById('import-collections-input') as HTMLInputElement | null;
+
+    let activeId: string = 'all';
+
+    wallpaperModal.init();
+
+    function render() {
+      const cols = getCollections();
+      const allItems = getAllSavedWallpapers();
+
+      if (activeId !== 'all' && !cols.some((c) => c.id === activeId)) {
+        activeId = 'all';
+      }
+
+      if (navEl) {
+        const navItems = [
+          { id: 'all', name: 'All Saved', count: allItems.length },
+          ...cols.map((c) => ({ id: c.id, name: c.name, count: c.items.length })),
+        ];
+
+        navEl.innerHTML = navItems
+          .map((item) => {
+            const active = item.id === activeId;
+            return `
+              <button
+                type="button"
+                data-col-nav="${escapeHtml(item.id)}"
+                class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition ${
+                  active
+                    ? 'bg-cyan-500/15 text-cyan-200 ring-1 ring-cyan-400/35'
+                    : 'text-zinc-300 hover:bg-white/5 hover:text-white'
+                }"
+              >
+                <span class="truncate">${escapeHtml(item.name)}</span>
+                <span class="rounded bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                  ${item.count}
+                </span>
+              </button>
+            `;
+          })
+          .join('');
+
+        navEl.querySelectorAll<HTMLButtonElement>('[data-col-nav]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeId = btn.dataset.colNav || 'all';
+            render();
+          });
+        });
+      }
+
+      let items: Wallpaper[] = [];
+      let heading = 'All Saved';
+      const isCustom = activeId !== 'all' && activeId !== FAVORITES_ID;
+
+      if (activeId === 'all') {
+        items = allItems;
+      } else {
+        const found = cols.find((c) => c.id === activeId);
+        items = found?.items || [];
+        heading = found?.name || 'Favorites';
+      }
+
+      if (titleEl) titleEl.textContent = heading;
+      if (countEl) countEl.textContent = String(items.length);
+      if (actionsEl) {
+        actionsEl.classList.toggle('hidden', !isCustom);
+        actionsEl.classList.toggle('flex', isCustom);
+      }
+
+      wallpaperModal.setList(items);
+
+      if (!gridEl || !emptyEl) return;
+      gridEl.innerHTML = '';
+
+      if (items.length === 0) {
+        emptyEl.classList.remove('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      const frag = document.createDocumentFragment();
+      for (const wp of items) {
+        frag.appendChild(
+          createWallpaperCardElement(wp, {
+            onOpen: (clicked) => wallpaperModal.open(clicked, items),
+            onToggleFav: (clicked) => {
+              const added = toggleFavorite(clicked);
+              showToast(
+                added ? 'Added to Favorites' : 'Removed from Favorites',
+                added ? 'success' : 'info',
+              );
+              render();
+            },
+            removeLabel: activeId === 'all' ? undefined : `Remove from ${heading}`,
+            onRemove:
+              activeId === 'all'
+                ? undefined
+                : (clicked) => {
+                    removeFromCollection(activeId, clicked.uid);
+                    showToast(`Removed from ${heading}`, 'info');
+                    render();
+                  },
+          }),
+        );
+      }
+      gridEl.appendChild(frag);
+    }
+
+    createForm?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!createInput) return;
+      const created = createCollection(createInput.value);
+      if (created) {
+        createInput.value = '';
+        activeId = created.id;
+        showToast(`Created "${created.name}"`, 'success');
+        render();
+      }
+    });
+
+    renameBtn?.addEventListener('click', () => {
+      const col = getCollections().find((c) => c.id === activeId);
+      if (!col) return;
+      const next = window.prompt('Rename collection:', col.name);
+      if (next && renameCollection(col.id, next)) {
+        showToast(`Renamed to "${next.trim()}"`, 'success');
+        render();
+      }
+    });
+
+    deleteBtn?.addEventListener('click', () => {
+      const col = getCollections().find((c) => c.id === activeId);
+      if (!col) return;
+      if (!window.confirm(`Delete collection "${col.name}"?`)) return;
+      if (deleteCollection(col.id)) {
+        activeId = 'all';
+        showToast(`Deleted "${col.name}"`, 'info');
+        render();
+      }
+    });
+
+    exportBtn?.addEventListener('click', () => {
+      const json = exportCollectionsJson();
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `wallastro-collections-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Exported collections backup', 'success');
+    });
+
+    importInput?.addEventListener('change', async () => {
+      const file = importInput.files?.[0];
+      if (!file) return;
+      const text = await file.text();
+      const res = importCollectionsJson(text);
+      importInput.value = '';
+      if (res.error) {
+        showToast(res.error, 'error');
+      } else {
+        showToast(`Imported ${res.importedCount} wallpaper(s)`, 'success');
+        render();
+      }
+    });
+
+    render();
+    window.addEventListener(COLLECTIONS_EVENT, render);
+  </script>
+</BaseLayout>

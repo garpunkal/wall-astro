@@ -1,0 +1,341 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { getWallpaperDetail, isValidSource } from '@/lib/providers';
+import { formatBytes } from '@/lib/utils';
+import { SOURCE_META } from '@/lib/client/ui-helpers';
+
+const rawSource = (Astro.params.source || '').toLowerCase();
+const id = (Astro.params.id || '').trim();
+
+const wallpaper = isValidSource(rawSource) && id ? await getWallpaperDetail(rawSource, id) : null;
+if (!wallpaper) {
+  Astro.response.status = 404;
+}
+
+const meta = wallpaper ? SOURCE_META[wallpaper.source] : null;
+const downloadUrl = wallpaper
+  ? `/api/download?url=${encodeURIComponent(wallpaper.fullUrl)}&filename=${encodeURIComponent(
+      `wallastro-${wallpaper.source}-${wallpaper.id}-${wallpaper.width}x${wallpaper.height}.${(
+        wallpaper.fileType || 'jpg'
+      )
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '')}`,
+    )}`
+  : '#';
+
+const safeWpJson = wallpaper ? JSON.stringify(wallpaper).replace(/</g, '\\u003c') : 'null';
+---
+
+<BaseLayout
+  title={wallpaper ? `${wallpaper.title} — WallAstro` : 'Wallpaper Not Found — WallAstro'}
+  activeNav="detail"
+>
+  {
+    !wallpaper ? (
+      <div class="mx-auto max-w-lg px-4 py-24 text-center">
+        <h1 class="text-2xl font-bold text-zinc-100">Wallpaper not found</h1>
+        <p class="mt-2 text-sm text-zinc-400">
+          This wallpaper may have been removed or is temporarily unavailable from its source.
+        </p>
+        <a
+          href="/"
+          class="mt-6 inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-cyan-400"
+        >
+          ← Back to Gallery
+        </a>
+      </div>
+    ) : (
+      <div class="wall-container flex flex-col gap-5 px-3 py-5 sm:px-5 lg:flex-row">
+        <!-- Left: Full Wallpaper Showcase -->
+        <div class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-white/8 bg-[#090b0e]">
+          <div class="flex items-center justify-between border-b border-white/8 bg-surface-900/70 px-4 py-2.5">
+            <a
+              href="/"
+              class="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 transition hover:text-cyan-300"
+            >
+              ← Back to Gallery
+            </a>
+            <div class="flex items-center gap-2">
+              {meta && (
+                <span class={`rounded border px-2 py-0.5 text-[11px] font-semibold uppercase ${meta.badgeClass}`}>
+                  {meta.label}
+                </span>
+              )}
+              <button
+                id="detail-zoom-btn"
+                type="button"
+                class="rounded-md border border-white/10 bg-surface-800 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-cyan-400/40 hover:text-cyan-200"
+              >
+                100% Zoom
+              </button>
+            </div>
+          </div>
+
+          <div
+            id="detail-stage"
+            class="flex min-h-[60vh] max-h-[80vh] flex-1 items-center justify-center overflow-hidden p-4"
+          >
+            <img
+              id="detail-img"
+              src={wallpaper.previewUrl || wallpaper.fullUrl}
+              alt={wallpaper.title}
+              referrerpolicy="no-referrer"
+              class="max-h-[75vh] max-w-full cursor-zoom-in rounded object-contain shadow-2xl"
+            />
+          </div>
+        </div>
+
+        <!-- Right: Metadata Sidebar -->
+        <aside class="flex w-full shrink-0 flex-col gap-4 rounded-xl border border-white/8 bg-surface-900/90 p-5 lg:w-[360px]">
+          <div>
+            <h1 class="text-lg font-bold text-zinc-100">{wallpaper.title}</h1>
+            <p class="mt-1 text-xs text-zinc-400">
+              {typeof wallpaper.views === 'number' && `${wallpaper.views.toLocaleString()} views`}
+              {typeof wallpaper.views === 'number' && typeof wallpaper.favorites === 'number' && ' · '}
+              {typeof wallpaper.favorites === 'number' && `${wallpaper.favorites.toLocaleString()} favorites`}
+            </p>
+          </div>
+
+          <!-- Actions -->
+          <div class="flex flex-col gap-2">
+            <a
+              href={downloadUrl}
+              class="flex w-full items-center justify-center gap-2 rounded-lg bg-cyan-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-cyan-500/20 transition hover:bg-cyan-400"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" x2="12" y1="15" y2="3" />
+              </svg>
+              Download Original ({wallpaper.width}×{wallpaper.height})
+            </a>
+            <button
+              id="detail-fav-btn"
+              type="button"
+              class="flex w-full items-center justify-center gap-2 rounded-lg border border-white/10 bg-surface-800 px-4 py-2 text-xs font-semibold text-zinc-200 transition hover:border-rose-400/45 hover:text-rose-200"
+            >
+              Favorite
+            </button>
+          </div>
+
+          <!-- Properties -->
+          <div class="rounded-lg border border-white/8 bg-surface-950/60 p-3.5">
+            <h2 class="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Properties</h2>
+            <dl class="mt-2.5 grid grid-cols-2 gap-3 text-xs">
+              <div>
+                <dt class="text-[11px] text-zinc-500">Resolution</dt>
+                <dd class="font-mono font-medium text-zinc-100">
+                  {wallpaper.width} × {wallpaper.height}
+                </dd>
+              </div>
+              <div>
+                <dt class="text-[11px] text-zinc-500">Aspect Ratio</dt>
+                <dd class="font-mono font-medium text-zinc-100">{wallpaper.ratioLabel}</dd>
+              </div>
+              <div>
+                <dt class="text-[11px] text-zinc-500">File Size</dt>
+                <dd class="font-mono font-medium text-zinc-100">{formatBytes(wallpaper.fileSize)}</dd>
+              </div>
+              <div>
+                <dt class="text-[11px] text-zinc-500">Format</dt>
+                <dd class="font-mono font-medium text-zinc-100">{wallpaper.fileType || 'IMG'}</dd>
+              </div>
+            </dl>
+            {wallpaper.author && (
+              <div class="mt-3 border-t border-white/6 pt-2.5 text-xs">
+                <span class="text-zinc-500">Author: </span>
+                <a
+                  href={wallpaper.authorUrl || wallpaper.sourceUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="font-medium text-cyan-300 hover:underline"
+                >
+                  {wallpaper.author}
+                </a>
+              </div>
+            )}
+            <div class="mt-2.5 border-t border-white/6 pt-2.5 text-xs">
+              <a
+                href={wallpaper.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                class="text-zinc-400 transition hover:text-cyan-300"
+              >
+                Open original source ↗
+              </a>
+            </div>
+          </div>
+
+          <!-- Color Palette -->
+          {wallpaper.colors.length > 0 && (
+            <div>
+              <div class="flex items-center justify-between">
+                <h2 class="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                  Color Palette
+                </h2>
+                <span class="text-[10px] text-zinc-500">Click to filter</span>
+              </div>
+              <div class="mt-2 flex gap-1.5">
+                {wallpaper.colors.map((hex) => (
+                  <a
+                    href={`/?color=${encodeURIComponent(hex.replace(/^#/, ''))}`}
+                    title={`Find wallpapers matching ${hex}`}
+                    class="group flex-1 text-center"
+                  >
+                    <span
+                      class="block h-8 w-full rounded-md border border-white/15 transition group-hover:scale-105 group-hover:border-white/50"
+                      style={`background-color: ${hex}`}
+                    />
+                    <span class="mt-1 block font-mono text-[10px] text-zinc-400">{hex}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <!-- Tags -->
+          <div>
+            <h2 class="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Tags</h2>
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              {wallpaper.tags.length > 0 ? (
+                wallpaper.tags.map((tag) => (
+                  <a
+                    href={`/?q=${encodeURIComponent(tag)}`}
+                    class="rounded-md border border-white/10 bg-surface-800 px-2 py-1 text-xs text-zinc-300 transition hover:border-cyan-400/40 hover:bg-cyan-500/10 hover:text-cyan-200"
+                  >
+                    #{tag}
+                  </a>
+                ))
+              ) : (
+                <span class="text-xs text-zinc-500">No tags listed</span>
+              )}
+            </div>
+          </div>
+
+          <!-- Collections Picker -->
+          <div class="border-t border-white/8 pt-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">Collections</h2>
+              <a href="/collections" class="text-[11px] text-cyan-400 hover:underline">Manage →</a>
+            </div>
+            <div id="detail-collections-list" class="mt-2 flex flex-col gap-1.5"></div>
+          </div>
+        </aside>
+      </div>
+    )
+  }
+
+  <script id="detail-wallpaper-data" type="application/json" set:html={safeWpJson} />
+
+  <script>
+    import type { Wallpaper } from '@/lib/types';
+    import {
+      COLLECTIONS_EVENT,
+      FAVORITES_ID,
+      getCollections,
+      getCollectionsContaining,
+      isFavorited,
+      toggleFavorite,
+      toggleInCollection,
+    } from '@/lib/client/collections';
+    import { escapeHtml, showToast } from '@/lib/client/ui-helpers';
+
+    const dataEl = document.getElementById('detail-wallpaper-data');
+    const wp = dataEl ? (JSON.parse(dataEl.textContent || 'null') as Wallpaper | null) : null;
+
+    if (wp) {
+      const favBtn = document.getElementById('detail-fav-btn');
+      const colList = document.getElementById('detail-collections-list');
+      const zoomBtn = document.getElementById('detail-zoom-btn');
+      const stage = document.getElementById('detail-stage');
+      const img = document.getElementById('detail-img');
+      let zoomed = false;
+
+      const toggleZoom = () => {
+        if (!img || !stage) return;
+        zoomed = !zoomed;
+        if (zoomed) {
+          img.classList.remove('max-h-[75vh]', 'max-w-full', 'object-contain', 'cursor-zoom-in');
+          img.classList.add('max-w-none', 'cursor-zoom-out');
+          stage.classList.remove('items-center', 'justify-center', 'overflow-hidden');
+          stage.classList.add('items-start', 'justify-start', 'overflow-auto');
+          if (zoomBtn) zoomBtn.textContent = 'Fit Screen';
+        } else {
+          img.classList.add('max-h-[75vh]', 'max-w-full', 'object-contain', 'cursor-zoom-in');
+          img.classList.remove('max-w-none', 'cursor-zoom-out');
+          stage.classList.add('items-center', 'justify-center', 'overflow-hidden');
+          stage.classList.remove('items-start', 'justify-start', 'overflow-auto');
+          if (zoomBtn) zoomBtn.textContent = '100% Zoom';
+        }
+      };
+
+      zoomBtn?.addEventListener('click', toggleZoom);
+      img?.addEventListener('click', toggleZoom);
+
+      const paintState = () => {
+        const faved = isFavorited(wp.uid);
+        if (favBtn) {
+          favBtn.className = `flex w-full items-center justify-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition ${
+            faved
+              ? 'border-rose-400/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30'
+              : 'border-white/10 bg-surface-800 text-zinc-200 hover:border-rose-400/45 hover:text-rose-200'
+          }`;
+          favBtn.innerHTML = `
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="${faved ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+              <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>
+            </svg>
+            <span>${faved ? 'Saved in Favorites' : 'Add to Favorites'}</span>
+          `;
+        }
+
+        if (colList) {
+          const customCols = getCollections().filter((c) => c.id !== FAVORITES_ID);
+          const inCols = new Set(getCollectionsContaining(wp.uid));
+          if (customCols.length === 0) {
+            colList.innerHTML =
+              '<p class="text-xs text-zinc-500">No custom collections yet. Create one on the Collections page.</p>';
+          } else {
+            colList.innerHTML = customCols
+              .map((c) => {
+                const active = inCols.has(c.id);
+                return `
+                  <button
+                    type="button"
+                    data-detail-col="${escapeHtml(c.id)}"
+                    class="flex w-full items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition ${
+                      active
+                        ? 'border-cyan-400/45 bg-cyan-500/15 text-cyan-200'
+                        : 'border-white/10 bg-surface-850 text-zinc-300 hover:border-white/20'
+                    }"
+                  >
+                    <span class="truncate">${escapeHtml(c.name)}</span>
+                    <span class="font-mono text-[10px]">${active ? '✓ Saved' : '+ Add'}</span>
+                  </button>
+                `;
+              })
+              .join('');
+
+            colList.querySelectorAll<HTMLButtonElement>('[data-detail-col]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const cid = btn.dataset.detailCol;
+                if (!cid) return;
+                const added = toggleInCollection(cid, wp);
+                showToast(added ? 'Added to collection' : 'Removed from collection', added ? 'success' : 'info');
+                paintState();
+              });
+            });
+          }
+        }
+      };
+
+      favBtn?.addEventListener('click', () => {
+        const added = toggleFavorite(wp);
+        showToast(added ? 'Added to Favorites' : 'Removed from Favorites', added ? 'success' : 'info');
+        paintState();
+      });
+
+      paintState();
+      window.addEventListener(COLLECTIONS_EVENT, paintState);
+    }
+  </script>
+</BaseLayout>

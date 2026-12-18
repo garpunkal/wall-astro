@@ -1,0 +1,452 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { searchWallpapers } from '@/lib/providers';
+import { parseSearchParams } from '@/lib/query';
+import { WALLHAVEN_PALETTE } from '@/lib/utils';
+import { SOURCE_META } from '@/lib/client/ui-helpers';
+
+const params = parseSearchParams(Astro.url.searchParams);
+const result = await searchWallpapers(params);
+
+const activeNav =
+  params.sort === 'toplist'
+    ? 'toplist'
+    : params.sort === 'random'
+      ? 'random'
+      : 'latest';
+
+const safeJson = JSON.stringify({ params, result }).replace(/</g, '\\u003c');
+---
+
+<BaseLayout
+  title={params.q ? `${params.q} — WallAstro` : 'WallAstro — Multi-Source HD & 4K Wallpapers'}
+  activeNav={activeNav}
+  searchQuery={params.q || ''}
+>
+  <!-- Filter & Sources Toolbar -->
+  <section class="border-b border-white/8 bg-surface-900/75 backdrop-blur-md">
+    <div class="wall-container flex flex-col gap-2.5 px-3 py-3 sm:px-5">
+      <!-- Row 1: Sources & Presets -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="mr-0.5 text-[11px] font-semibold tracking-wider text-zinc-500 uppercase">
+            Sources
+          </span>
+          <button
+            type="button"
+            data-source-preset="all"
+            class="mr-1 rounded-md border border-white/8 bg-surface-950/70 px-2 py-1 text-[11px] font-medium text-zinc-300 transition hover:bg-white/10 hover:text-white"
+          >
+            All
+          </button>
+          {
+            result.sources.map((src) => {
+              const active = result.activeSources.includes(src.id);
+              return (
+                <button
+                  type="button"
+                  data-source-chip={src.id}
+                  aria-pressed={active}
+                  title={src.description}
+                  class:list={[
+                    'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs font-medium transition',
+                    active
+                      ? 'border-cyan-400/55 bg-cyan-500/15 text-cyan-200'
+                      : 'border-white/10 bg-surface-850 text-zinc-400 hover:border-white/20 hover:text-zinc-200',
+                  ]}
+                >
+                  <span
+                    class="h-2 w-2 rounded-full"
+                    style={`background-color: ${src.accentColor}`}
+                  />
+                  <span>{src.name}</span>
+                </button>
+              );
+            })
+          }
+        </div>
+      </div>
+
+      <!-- Row 2: Filters + Dynamic Sizing Controls -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Sort -->
+        <label class="flex items-center gap-1.5 rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-xs text-zinc-400">
+          <span>Sort</span>
+          <select
+            id="filter-sort"
+            class="bg-transparent font-medium text-zinc-100 focus:outline-none"
+          >
+            <option value="latest" selected={params.sort === 'latest'} class="bg-surface-900">Latest</option>
+            <option value="toplist" selected={params.sort === 'toplist'} class="bg-surface-900">Toplist</option>
+            <option value="random" selected={params.sort === 'random'} class="bg-surface-900">Random</option>
+            <option value="views" selected={params.sort === 'views'} class="bg-surface-900">Most Viewed</option>
+          </select>
+        </label>
+
+        <!-- Top Range (visible for Toplist) -->
+        <label
+          id="filter-toprange-wrap"
+          class:list={[
+            'items-center gap-1.5 rounded-md border border-amber-400/30 bg-amber-500/10 px-2.5 py-1 text-xs text-amber-200',
+            params.sort === 'toplist' ? 'flex' : 'hidden',
+          ]}
+        >
+          <span>Range</span>
+          <select
+            id="filter-toprange"
+            class="bg-transparent font-medium text-amber-100 focus:outline-none"
+          >
+            <option value="1d" selected={params.topRange === '1d'} class="bg-surface-900">Last Day</option>
+            <option value="3d" selected={params.topRange === '3d'} class="bg-surface-900">3 Days</option>
+            <option value="1w" selected={params.topRange === '1w'} class="bg-surface-900">1 Week</option>
+            <option value="1M" selected={params.topRange === '1M'} class="bg-surface-900">1 Month</option>
+            <option value="3M" selected={params.topRange === '3M'} class="bg-surface-900">3 Months</option>
+            <option value="1y" selected={params.topRange === '1y'} class="bg-surface-900">1 Year</option>
+          </select>
+        </label>
+
+        <!-- Shuffle button (visible for Random) -->
+        <button
+          id="shuffle-random-btn"
+          type="button"
+          class:list={[
+            'items-center gap-1.5 rounded-md border border-violet-400/35 bg-violet-500/15 px-2.5 py-1 text-xs font-medium text-violet-200 transition hover:bg-violet-500/25',
+            params.sort === 'random' ? 'inline-flex' : 'hidden',
+          ]}
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="16 3 21 3 21 8" />
+            <line x1="4" x2="21" y1="20" y2="3" />
+            <polyline points="21 16 21 21 16 21" />
+            <line x1="15" x2="21" y1="15" y2="21" />
+            <line x1="4" x2="9" y1="4" y2="9" />
+          </svg>
+          Shuffle
+        </button>
+
+        <!-- Min Resolution -->
+        <label class="flex items-center gap-1.5 rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-xs text-zinc-400">
+          <span>Min Res</span>
+          <select
+            id="filter-minres"
+            class="bg-transparent font-medium text-zinc-100 focus:outline-none"
+          >
+            <option value="" selected={!params.minRes} class="bg-surface-900">Any</option>
+            <option value="1920x1080" selected={params.minRes === '1920x1080'} class="bg-surface-900">1080p+ (1920×1080)</option>
+            <option value="2560x1440" selected={params.minRes === '2560x1440'} class="bg-surface-900">1440p+ (2560×1440)</option>
+            <option value="3440x1440" selected={params.minRes === '3440x1440'} class="bg-surface-900">Ultrawide (3440×1440)</option>
+            <option value="3840x2160" selected={params.minRes === '3840x2160'} class="bg-surface-900">4K+ (3840×2160)</option>
+          </select>
+        </label>
+
+        <!-- Aspect Ratio -->
+        <label class="flex items-center gap-1.5 rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-xs text-zinc-400">
+          <span>Ratio</span>
+          <select
+            id="filter-ratio"
+            class="bg-transparent font-medium text-zinc-100 focus:outline-none"
+          >
+            <option value="" selected={!params.ratio} class="bg-surface-900">Any</option>
+            <option value="16x9" selected={params.ratio === '16x9'} class="bg-surface-900">16:9 Widescreen</option>
+            <option value="16x10" selected={params.ratio === '16x10'} class="bg-surface-900">16:10</option>
+            <option value="21x9" selected={params.ratio === '21x9'} class="bg-surface-900">21:9 Ultrawide</option>
+            <option value="9x16" selected={params.ratio === '9x16'} class="bg-surface-900">9:16 Portrait</option>
+            <option value="1x1" selected={params.ratio === '1x1'} class="bg-surface-900">1:1 Square</option>
+          </select>
+        </label>
+
+        <!-- Wallhaven-style Color Swatch Picker -->
+        <div class="relative">
+          <button
+            id="color-picker-toggle"
+            type="button"
+            class="flex items-center gap-1.5 rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-xs font-medium text-zinc-200 transition hover:border-white/20"
+          >
+            <span
+              id="color-swatch-preview"
+              class="h-3.5 w-3.5 rounded-sm border border-white/25 bg-gradient-to-tr from-rose-500 via-amber-400 to-cyan-400"
+              style={params.color ? `background-color: ${params.color}` : ''}
+            />
+            <span id="color-picker-label">{params.color ? params.color.toUpperCase() : 'Color'}</span>
+          </button>
+
+          <div
+            id="color-picker-popover"
+            class="absolute left-0 z-30 mt-2 hidden w-64 rounded-xl border border-white/12 bg-surface-900 p-3 shadow-2xl"
+          >
+            <div class="mb-2 flex items-center justify-between">
+              <span class="text-[11px] font-semibold tracking-wider text-zinc-400 uppercase">
+                Filter by Color
+              </span>
+              <button
+                id="clear-color-btn"
+                type="button"
+                class="text-[11px] text-cyan-400 hover:underline"
+              >
+                Clear
+              </button>
+            </div>
+            <div class="grid grid-cols-6 gap-1.5">
+              {
+                WALLHAVEN_PALETTE.map((hex) => (
+                  <button
+                    type="button"
+                    data-palette-color={hex}
+                    title={hex}
+                    class="h-7 w-full rounded border border-white/15 transition hover:scale-110 hover:border-white/60"
+                    style={`background-color: ${hex}`}
+                  />
+                ))
+              }
+            </div>
+            <p class="mt-2 text-[10px] text-zinc-500">
+              Color filtering applies directly to Wallhaven results.
+            </p>
+          </div>
+        </div>
+
+        <!-- Purity Strictness Slider (100% Max SFW -> 0% Off / NSFW) -->
+        <label
+          id="purity-wrap"
+          class:list={[
+            'flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition',
+            params.purity === 0
+              ? 'border-rose-400/40 bg-rose-500/12 text-rose-200'
+              : 'border-emerald-400/25 bg-emerald-500/8 text-emerald-200',
+          ]}
+          title="Purity filter: 100% = Scenery/abstract SFW · 75% = General SFW · 50% = Standard SFW · 25% = Relaxed SFW · 0% = Off (Sketchy & NSFW allowed)"
+        >
+          <svg
+            id="purity-icon"
+            class:list={['h-3.5 w-3.5 shrink-0', params.purity === 0 ? 'text-rose-400' : 'text-emerald-400']}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span class="text-zinc-300">Purity</span>
+          <input
+            id="purity-slider"
+            type="range"
+            min="0"
+            max="100"
+            step="25"
+            value={String(params.purity ?? 100)}
+            class="h-1.5 w-16 cursor-pointer accent-emerald-400 sm:w-20"
+          />
+          <span
+            id="purity-readout"
+            class="min-w-[66px] text-right font-mono text-[10px] font-semibold text-emerald-300"
+          >
+            {params.purity === 0
+              ? '0% NSFW'
+              : params.purity === 75
+                ? '75% High'
+                : params.purity === 50
+                  ? '50% Std'
+                  : params.purity === 25
+                    ? '25% Flex'
+                    : '100% Max'}
+          </span>
+        </label>
+
+        <button
+          id="reset-filters-btn"
+          type="button"
+          class="rounded-md border border-white/8 px-2.5 py-1 text-xs text-zinc-400 transition hover:border-white/20 hover:bg-white/5 hover:text-zinc-200"
+        >
+          Reset
+        </button>
+
+        <!-- Dynamic Sizing Controls (right-aligned) -->
+        <div class="ml-auto flex flex-wrap items-center gap-2.5 text-xs text-zinc-400">
+          <span id="results-count" class="font-mono text-[11px] text-zinc-400">
+            {result.items.length} loaded
+          </span>
+
+          <label
+            class="flex items-center gap-2 rounded-md border border-white/10 bg-surface-850 px-2.5 py-1"
+            title="Dynamically adjust thumbnail card width — columns auto-reflow to fill your screen"
+          >
+            <span class="text-[11px] text-zinc-400">Tile Size</span>
+            <input
+              id="card-size-slider"
+              type="range"
+              min="170"
+              max="440"
+              step="10"
+              value="260"
+              class="h-1.5 w-20 cursor-pointer accent-cyan-400 sm:w-24"
+            />
+            <span id="card-size-readout" class="w-10 text-right font-mono text-[10px] text-zinc-300">
+              260px
+            </span>
+          </label>
+
+          <button
+            id="gap-toggle-btn"
+            type="button"
+            title="Toggle spacing between tiles: Tight / None (flush) / Normal"
+            class="rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
+          >
+            Gap: Tight
+          </button>
+
+          <button
+            id="width-toggle-btn"
+            type="button"
+            title="Toggle page container width: Full (100%) / Wide (2200px) / Boxed (1440px)"
+            class="rounded-md border border-white/10 bg-surface-850 px-2.5 py-1 text-[11px] font-medium text-zinc-300 transition hover:border-cyan-400/40 hover:text-cyan-200"
+          >
+            Width: Full
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Floating Warnings / Error Notices (always visible while scrolling) -->
+  <div
+    id="warnings-bar"
+    role="status"
+    aria-live="polite"
+    class:list={[
+      'pointer-events-none fixed inset-x-0 top-16 z-40 mx-auto max-w-2xl flex-col gap-2 px-3 sm:px-5',
+      result.warnings.length === 0 ? 'hidden' : 'flex',
+    ]}
+  >
+    {
+      result.warnings.map((w) => (
+        <div
+          data-warning-item
+          class="pointer-events-auto flex items-center justify-between gap-3 rounded-lg border border-amber-400/40 bg-surface-950/92 px-3.5 py-2.5 text-xs text-amber-200 shadow-2xl backdrop-blur-md"
+        >
+          <div class="flex min-w-0 items-center gap-2">
+            <span class="h-2 w-2 shrink-0 rounded-full bg-amber-400"></span>
+            <span class="shrink-0 font-semibold uppercase text-amber-300">{w.source}:</span>
+            <span class="truncate">{w.message}</span>
+          </div>
+          <button
+            type="button"
+            data-dismiss-warning
+            aria-label="Dismiss notice"
+            class="shrink-0 rounded p-0.5 text-amber-300/70 transition hover:bg-amber-400/15 hover:text-amber-100"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      ))
+    }
+  </div>
+
+  <!-- Gallery Content -->
+  <section class="wall-container px-3 py-4 sm:px-5">
+    <!-- Fluid Auto-Fill Wallhaven Grid -->
+    <div id="wallpaper-grid" class="wall-fluid-grid">
+      {
+        result.items.map((wp) => {
+          const meta = SOURCE_META[wp.source] || SOURCE_META.wallhaven;
+          const resText = wp.width && wp.height ? `${wp.width}×${wp.height}` : wp.ratioLabel;
+          const is4k = wp.width >= 3840;
+          const isPng = wp.fileType === 'PNG';
+          return (
+            <article
+              class="wall-card group relative aspect-[3/2] cursor-pointer select-none"
+              data-uid={wp.uid}
+              data-source={wp.source}
+            >
+              <div class="shimmer absolute inset-0" data-shimmer />
+              <img
+                src={wp.thumbUrl}
+                alt={wp.title}
+                loading="lazy"
+                decoding="async"
+                referrerpolicy="no-referrer"
+                class="relative z-[1] h-full w-full object-cover opacity-0"
+              />
+              <div class="pointer-events-none absolute inset-x-0 top-0 z-[2] flex items-start justify-between p-2 opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                <div class="flex items-center gap-1">
+                  <span
+                    class={`rounded border px-1.5 py-0.5 text-[10px] font-semibold tracking-wider uppercase backdrop-blur-md ${meta.badgeClass}`}
+                  >
+                    {meta.short}
+                  </span>
+                  {is4k && (
+                    <span class="rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-200 backdrop-blur-md">
+                      4K
+                    </span>
+                  )}
+                  {isPng && (
+                    <span class="rounded border border-white/15 bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold text-zinc-200 backdrop-blur-md">
+                      PNG
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  data-fav-btn
+                  aria-label="Toggle favorite"
+                  title="Save to Favorites"
+                  class="pointer-events-auto flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-black/65 text-zinc-200 backdrop-blur-md transition hover:border-rose-400/50 hover:text-rose-300"
+                >
+                  <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
+                  </svg>
+                </button>
+              </div>
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 z-[2] flex items-center justify-between bg-gradient-to-t from-black/85 via-black/45 to-transparent px-2.5 pt-6 pb-1.5 font-mono text-[11px] text-zinc-200 opacity-90 transition-opacity duration-150 group-hover:opacity-100">
+                <span class="font-medium tracking-tight drop-shadow">{resText}</span>
+                <span class="text-[10px] text-zinc-300/90">{wp.ratioLabel}</span>
+              </div>
+            </article>
+          );
+        })
+      }
+    </div>
+
+    <!-- Empty State -->
+    <div
+      id="empty-state"
+      class:list={[
+        'mx-auto my-16 max-w-md rounded-xl border border-white/8 bg-surface-900/70 p-8 text-center',
+        result.items.length > 0 && 'hidden',
+      ]}
+    >
+      <p class="text-base font-semibold text-zinc-200">No wallpapers matched those filters</p>
+      <p class="mt-1 text-xs text-zinc-400">
+        Try broadening your search keywords, relaxing resolution/aspect ratio, or toggling another source.
+      </p>
+    </div>
+
+    <!-- Infinite Scroll Footer -->
+    <div class="mt-8 flex flex-col items-center justify-center gap-3 pb-6">
+      <div id="loading-indicator" class="hidden items-center gap-2 text-xs text-zinc-400">
+        <span class="inline-block h-4 w-4 animate-spin rounded-full border-2 border-cyan-400/30 border-t-cyan-400"></span>
+        <span>Loading more wallpapers…</span>
+      </div>
+      <button
+        id="load-more-btn"
+        type="button"
+        class:list={[
+          'rounded-lg border border-white/10 bg-surface-850 px-5 py-2 text-xs font-semibold text-zinc-200 transition hover:border-cyan-400/45 hover:text-cyan-200',
+          (!result.hasMore || result.items.length === 0) && 'hidden',
+        ]}
+      >
+        Load More
+      </button>
+      <div id="scroll-sentinel" class="h-4 w-full" aria-hidden="true"></div>
+    </div>
+  </section>
+
+  <script id="gallery-bootstrap" type="application/json" set:html={safeJson} />
+
+  <script>
+    import { initGallery } from '@/lib/client/gallery';
+    initGallery();
+  </script>
+</BaseLayout>

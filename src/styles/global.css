@@ -1,0 +1,127 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface-950: #0e1013;
+  --color-surface-900: #14171c;
+  --color-surface-850: #1a1e24;
+  --color-surface-800: #21262e;
+  --color-surface-700: #2c333e;
+  --color-surface-600: #3d4654;
+  --color-accent: #22d3ee;
+  --color-accent-dim: #0891b2;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+:root {
+  --page-max-w: 100%;
+  --wall-card-min: 260px;
+  --wall-grid-gap: 0.375rem;
+  --wall-card-radius: 0.45rem;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-surface-950);
+    color: #e5e7eb;
+    color-scheme: dark;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-surface-950);
+    background-image:
+      radial-gradient(ellipse 80% 40% at 50% -15%, rgba(34, 211, 238, 0.08), transparent),
+      linear-gradient(to bottom, #0e1013, #111419);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #111418;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #2c333e;
+    border-radius: 9999px;
+    border: 2px solid #111418;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #424c5c;
+  }
+}
+
+/* Dynamic full-width / configurable page container */
+.wall-container {
+  width: 100%;
+  max-width: var(--page-max-w, 100%);
+  margin-inline: auto;
+  transition: max-width 200ms ease;
+}
+
+/* Fluid auto-fill grid that adapts seamlessly to any viewport width */
+.wall-fluid-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--wall-card-min, 260px)), 1fr));
+  gap: var(--wall-grid-gap, 0.625rem);
+}
+
+/* Wallhaven-style thumbnail card polish */
+.wall-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--wall-card-radius, 0.45rem);
+  background-color: #1a1e24;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.wall-gap-none .wall-card {
+  border-radius: 0;
+  border-color: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+}
+
+.wall-gap-none .wall-card:hover {
+  transform: none;
+  z-index: 5;
+}
+
+.wall-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(34, 211, 238, 0.15);
+}
+
+.wall-card img {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+}
+
+.wall-card:hover img {
+  transform: scale(1.035);
+}
+
+.shimmer {
+  background: linear-gradient(90deg, #1a1e24 25%, #242a33 50%, #1a1e24 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
