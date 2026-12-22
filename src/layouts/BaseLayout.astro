@@ -26,13 +26,14 @@ const {
     <meta name="referrer" content="no-referrer" />
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <!-- Google Tag Manager -->
-    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-562NHTDD"></script>
-    <script is:inline>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-    </script>
+    <!-- Cloudflare Web Analytics -->
+    <script
+      is:inline
+      type="module"
+      src="https://static.cloudflareinsights.com/beacon.min.js"
+      data-cf-beacon='{"token": "18a318b913b147ba9df5b36c470e00e4"}'
+    />
+    <!-- End Cloudflare Web Analytics -->
     <script is:inline>
       (function () {
         try {

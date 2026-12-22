@@ -30,14 +30,16 @@ test.describe('API endpoints & security', () => {
 });
 
 test.describe('Pages & UI', () => {
-  test('Home page renders credits, GTM, and purity slider clamped to 25-100', async ({ page }) => {
+  test('Home page renders credits, Cloudflare analytics (no GTM), and purity slider clamped to 25-100', async ({ page }) => {
     await page.goto('/');
 
     await expect(page).toHaveTitle(/WallAstro/i);
 
-    // GTM script present
-    const gtmScript = page.locator('script[src*="googletagmanager.com/gtm.js?id=GTM-562NHTDD"]');
-    await expect(gtmScript).toHaveCount(1);
+    // GTM removed, Cloudflare Web Analytics active
+    await expect(page.locator('script[src*="googletagmanager.com"]')).toHaveCount(0);
+    await expect(
+      page.locator('script[src="https://static.cloudflareinsights.com/beacon.min.js"]'),
+    ).toHaveCount(1);
 
     // Footer source credits
     const footer = page.locator('footer');
