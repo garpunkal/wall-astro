@@ -12,7 +12,7 @@ import type {
   Wallpaper,
 } from '../types';
 import { COLLECTIONS_EVENT, toggleFavorite } from './collections';
-import { wallpaperModal } from './modal';
+import { SELECT_AUTHOR_EVENT, type SelectAuthorDetail, wallpaperModal } from './modal';
 import {
   createWallpaperCardElement,
   escapeHtml,
@@ -339,12 +339,50 @@ export function initGallery(): void {
     syncCardFavoriteState(grid!);
   }
 
-  function updateAuthorUI() {
+  function updateAuthorUI(animate = false) {
     if (!activeAuthorChip || !activeAuthorName) return;
     const hasAuthor = Boolean(state.author);
     activeAuthorChip.classList.toggle('hidden', !hasAuthor);
     activeAuthorChip.classList.toggle('inline-flex', hasAuthor);
     activeAuthorName.textContent = state.author;
+    if (hasAuthor && animate) {
+      activeAuthorChip.classList.remove('author-chip-enter');
+      void activeAuthorChip.offsetWidth;
+      activeAuthorChip.classList.add('author-chip-enter');
+    } else if (!hasAuthor) {
+      activeAuthorChip.classList.remove('author-chip-enter');
+    }
+  }
+
+  let animateNextResults = false;
+
+  async function transitionToAuthor(source: SourceId, author: string) {
+    const cleanAuthor = author.trim().replace(/^@/, '');
+    if (!cleanAuthor) return;
+
+    state.author = cleanAuthor;
+    state.q = '';
+    state.sources = new Set<SourceId>([source]);
+    if (searchInput) searchInput.value = '';
+
+    updateSourceChipsUI();
+    updateAuthorUI(true);
+    document.title = `By ${cleanAuthor} — WallAstro`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    animateNextResults = true;
+    if (grid) {
+      grid.classList.remove('grid-author-enter');
+      grid.classList.add('grid-transitioning');
+    }
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!reduced) {
+      await new Promise((resolve) => window.setTimeout(resolve, 180));
+    }
+    await fetchPage(1, true);
+    if (grid) {
+      grid.classList.remove('grid-transitioning');
+    }
   }
 
   function buildQueryParams(page: number): URLSearchParams {
@@ -459,6 +497,13 @@ export function initGallery(): void {
       if (reset) {
         state.items = freshItems;
         emptyPagesInRow = 0;
+        if (animateNextResults && grid) {
+          animateNextResults = false;
+          grid.classList.remove('grid-author-enter');
+          void grid.offsetWidth;
+          grid.classList.add('grid-author-enter');
+          window.setTimeout(() => grid.classList.remove('grid-author-enter'), 650);
+        }
       } else {
         state.items.push(...freshItems);
         emptyPagesInRow = freshItems.length === 0 ? emptyPagesInRow + 1 : 0;
@@ -544,7 +589,11 @@ export function initGallery(): void {
   updateSortSpecificUI();
   updateColorButtonUI();
   updatePurityUI(state.purity);
-  updateAuthorUI();
+  updateAuthorUI(Boolean(state.author));
+  if (state.author && grid) {
+    grid.classList.add('grid-author-enter');
+    window.setTimeout(() => grid.classList.remove('grid-author-enter'), 650);
+  }
   updateCountLabel();
 
   // Restore saved purity preference if URL didn't explicitly specify ?purity=
@@ -689,9 +738,16 @@ export function initGallery(): void {
     fetchPage(1, true);
   });
 
+  window.addEventListener(SELECT_AUTHOR_EVENT, (e) => {
+    const { source, author } = (e as CustomEvent<SelectAuthorDetail>).detail;
+    transitionToAuthor(source, author);
+  });
+
   clearAuthorBtn?.addEventListener('click', () => {
     state.author = '';
+    document.title = 'WallAstro — Multi-Source HD & 4K Wallpapers';
     updateAuthorUI();
+    animateNextResults = true;
     fetchPage(1, true);
   });
 

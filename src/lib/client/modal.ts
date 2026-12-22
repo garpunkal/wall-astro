@@ -11,6 +11,13 @@ import {
 } from './collections';
 import { buildDownloadUrl, escapeHtml, formatBytesClient, showToast, SOURCE_META } from './ui-helpers';
 
+export const SELECT_AUTHOR_EVENT = 'wallastro:select-author';
+
+export interface SelectAuthorDetail {
+  source: Wallpaper['source'];
+  author: string;
+}
+
 class WallpaperModalController {
   private items: Wallpaper[] = [];
   private currentIndex = -1;
@@ -93,6 +100,19 @@ class WallpaperModalController {
       }
     });
 
+    modal.querySelector<HTMLAnchorElement>('[data-modal-author]')?.addEventListener('click', (e) => {
+      const wp = this.current();
+      if (!wp?.author) return;
+      // On the gallery page, transition in-place instead of doing a full page reload
+      if (document.getElementById('wallpaper-grid') && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+        e.preventDefault();
+        const detail: SelectAuthorDetail = { source: wp.source, author: wp.author };
+        this.closeAnimated(() => {
+          window.dispatchEvent(new CustomEvent<SelectAuthorDetail>(SELECT_AUTHOR_EVENT, { detail }));
+        });
+      }
+    });
+
     window.addEventListener(COLLECTIONS_EVENT, () => {
       const wp = this.current();
       if (wp) this.renderCollectionsUI(wp);
@@ -127,10 +147,30 @@ class WallpaperModalController {
   close(): void {
     const modal = document.getElementById('wallpaper-modal');
     if (!modal) return;
+    modal.classList.remove('modal-closing');
     modal.classList.add('hidden');
     modal.classList.remove('flex');
     document.body.style.overflow = '';
     this.zoomed = false;
+  }
+
+  closeAnimated(onDone?: () => void): void {
+    const modal = document.getElementById('wallpaper-modal');
+    if (!modal || modal.classList.contains('hidden')) {
+      onDone?.();
+      return;
+    }
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      this.close();
+      onDone?.();
+      return;
+    }
+    modal.classList.add('modal-closing');
+    window.setTimeout(() => {
+      this.close();
+      onDone?.();
+    }, 200);
   }
 
   step(delta: number): void {
