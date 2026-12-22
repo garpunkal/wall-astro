@@ -17,5 +17,7 @@ services:
         sync: false
       - key: PIXABAY_API_KEY
         sync: false
-      - key: OPENVERSE_ACCESS_TOKEN
+      - key: OPENVERSE_CLIENT_ID
+        sync: false
+      - key: OPENVERSE_CLIENT_SECRET
         sync: false

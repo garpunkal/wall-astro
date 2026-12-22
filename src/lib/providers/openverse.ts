@@ -39,6 +39,60 @@ interface OpenverseSearchResponse {
 const openverseCache = new TtlCache<OpenverseSearchResponse>(300, 30 * 60 * 1000);
 const inflightOpenverse = new Map<string, Promise<OpenverseSearchResponse>>();
 
+interface OpenverseTokenResponse {
+  access_token?: string;
+  expires_in?: number;
+}
+
+let cachedToken: { token: string; expiresAt: number } | null = null;
+let inflightToken: Promise<string | null> | null = null;
+
+async function getAccessToken(): Promise<string | null> {
+  // Direct static token override if provided
+  const staticToken = getEnv('OPENVERSE_ACCESS_TOKEN');
+  if (staticToken) return staticToken;
+
+  const clientId = getEnv('OPENVERSE_CLIENT_ID');
+  const clientSecret = getEnv('OPENVERSE_CLIENT_SECRET');
+  if (!clientId || !clientSecret) return null;
+
+  if (cachedToken && Date.now() < cachedToken.expiresAt - 60_000) {
+    return cachedToken.token;
+  }
+
+  if (inflightToken) return inflightToken;
+
+  inflightToken = (async () => {
+    try {
+      const body = new URLSearchParams({
+        grant_type: 'client_credentials',
+        client_id: clientId,
+        client_secret: clientSecret,
+      });
+      const res = await fetch('https://api.openverse.org/v1/auth_tokens/token/', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: body.toString(),
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as OpenverseTokenResponse;
+      if (!data?.access_token) return null;
+      const ttlMs = (data.expires_in && data.expires_in > 0 ? data.expires_in : 36000) * 1000;
+      cachedToken = { token: data.access_token, expiresAt: Date.now() + ttlMs };
+      return data.access_token;
+    } catch {
+      return null;
+    } finally {
+      inflightToken = null;
+    }
+  })();
+
+  return inflightToken;
+}
+
 function mapAspectRatio(ratio?: SearchParams['ratio']): string | undefined {
   if (ratio === '9x16') return 'tall';
   if (ratio === '1x1') return 'square';
@@ -80,7 +134,7 @@ function mapImage(item: OpenverseImage): Wallpaper | null {
 }
 
 async function fetchOpenverse<T>(urlStr: string): Promise<T> {
-  const token = getEnv('OPENVERSE_ACCESS_TOKEN');
+  const token = await getAccessToken();
   const headers: Record<string, string> = {};
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;

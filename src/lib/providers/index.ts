@@ -8,7 +8,6 @@ import type {
   Wallpaper,
   WallpaperProvider,
 } from '../types';
-import { konachanProvider } from './konachan';
 import { openverseProvider } from './openverse';
 import { pixabayProvider } from './pixabay';
 import { wallhavenProvider } from './wallhaven';
@@ -16,14 +15,12 @@ import { wallhavenProvider } from './wallhaven';
 export const PROVIDERS: Record<SourceId, WallpaperProvider> = {
   wallhaven: wallhavenProvider,
   pixabay: pixabayProvider,
-  konachan: konachanProvider,
   openverse: openverseProvider,
 };
 
 export const PROVIDER_ORDER: SourceId[] = [
   'wallhaven',
   'pixabay',
-  'konachan',
   'openverse',
 ];
 

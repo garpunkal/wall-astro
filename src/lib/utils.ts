@@ -7,7 +7,6 @@ export const ALLOWED_MEDIA_HOSTS = new Set([
   'th.wallhaven.cc',
   'pixabay.com',
   'cdn.pixabay.com',
-  'konachan.net',
   'api.openverse.org',
   'live.staticflickr.com',
   'upload.wikimedia.org',
@@ -24,7 +23,6 @@ export function isAllowedMediaUrl(rawUrl: string): boolean {
     return (
       host.endsWith('.wallhaven.cc') ||
       host.endsWith('.pixabay.com') ||
-      host.endsWith('.konachan.net') ||
       host.endsWith('.staticflickr.com') ||
       host.endsWith('.wikimedia.org')
     );
