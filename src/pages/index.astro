@@ -205,20 +205,15 @@ const safeJson = JSON.stringify({ params, result }).replace(/</g, '\\u003c');
           </div>
         </div>
 
-        <!-- Purity Strictness Slider (100% Max SFW -> 0% Off / NSFW) -->
+        <!-- Purity Strictness Slider (100% Max SFW -> 25% Flex SFW) -->
         <label
           id="purity-wrap"
-          class:list={[
-            'flex items-center gap-2 rounded-md border px-2.5 py-1 text-xs transition',
-            params.purity === 0
-              ? 'border-rose-400/40 bg-rose-500/12 text-rose-200'
-              : 'border-emerald-400/25 bg-emerald-500/8 text-emerald-200',
-          ]}
-          title="Purity filter: 100% = Scenery/abstract SFW · 75% = General SFW · 50% = Standard SFW · 25% = Relaxed SFW · 0% = Off (Sketchy & NSFW allowed)"
+          class="flex items-center gap-2 rounded-md border border-emerald-400/25 bg-emerald-500/8 px-2.5 py-1 text-xs text-emerald-200 transition"
+          title="Purity filter: 100% = Scenery/abstract SFW · 75% = General SFW · 50% = Standard SFW · 25% = Relaxed SFW"
         >
           <svg
             id="purity-icon"
-            class:list={['h-3.5 w-3.5 shrink-0', params.purity === 0 ? 'text-rose-400' : 'text-emerald-400']}
+            class="h-3.5 w-3.5 shrink-0 text-emerald-400"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -231,7 +226,7 @@ const safeJson = JSON.stringify({ params, result }).replace(/</g, '\\u003c');
           <input
             id="purity-slider"
             type="range"
-            min="0"
+            min="25"
             max="100"
             step="25"
             value={String(params.purity ?? 100)}
@@ -241,15 +236,13 @@ const safeJson = JSON.stringify({ params, result }).replace(/</g, '\\u003c');
             id="purity-readout"
             class="min-w-[66px] text-right font-mono text-[10px] font-semibold text-emerald-300"
           >
-            {params.purity === 0
-              ? '0% NSFW'
-              : params.purity === 75
-                ? '75% High'
-                : params.purity === 50
-                  ? '50% Std'
-                  : params.purity === 25
-                    ? '25% Flex'
-                    : '100% Max'}
+            {params.purity === 75
+              ? '75% High'
+              : params.purity === 50
+                ? '50% Std'
+                : params.purity === 25
+                  ? '25% Flex'
+                  : '100% Max'}
           </span>
         </label>
 

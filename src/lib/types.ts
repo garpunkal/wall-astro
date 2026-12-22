@@ -1,4 +1,4 @@
-export type SourceId = 'wallhaven' | 'wallpaperhub' | 'wallpaperscom' | 'spotlight';
+export type SourceId = 'wallhaven';
 
 export type SourceGroup = 'curated';
 
@@ -12,7 +12,7 @@ export type MinResolutionFilter = '' | '1920x1080' | '2560x1440' | '3840x2160' |
 
 export type CategoryFilter = 'all' | 'general';
 
-export type PurityLevel = 0 | 25 | 50 | 75 | 100;
+export type PurityLevel = 25 | 50 | 75 | 100;
 
 export interface Wallpaper {
   uid: string;

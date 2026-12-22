@@ -5,11 +5,6 @@ export const USER_AGENT = 'WallAstro/0.1 (+https://github.com/garpunkal/wall-ast
 export const ALLOWED_MEDIA_HOSTS = new Set([
   'w.wallhaven.cc',
   'th.wallhaven.cc',
-  'cdn.wallpaperhub.app',
-  'wallpaperhub.app',
-  'wallpapers.com',
-  'www.wallpapers.com',
-  'res.public.onecdn.static.microsoft',
 ]);
 
 export function isAllowedMediaUrl(rawUrl: string): boolean {
@@ -20,13 +15,7 @@ export function isAllowedMediaUrl(rawUrl: string): boolean {
     }
     const host = parsed.hostname.toLowerCase();
     if (ALLOWED_MEDIA_HOSTS.has(host)) return true;
-    return (
-      host.endsWith('.wallhaven.cc') ||
-      host.endsWith('.wallpaperhub.app') ||
-      host.endsWith('.wallpapers.com') ||
-      host.endsWith('.static.microsoft') ||
-      host.endsWith('.akamaized.net')
-    );
+    return host.endsWith('.wallhaven.cc');
   } catch {
     return false;
   }

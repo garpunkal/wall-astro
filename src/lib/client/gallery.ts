@@ -32,12 +32,11 @@ const PURITY_KEY = 'wallastro.purity';
 type WidthMode = 'full' | 'wide' | 'centered';
 type GapMode = 'tight' | 'none' | 'normal';
 
-const PURITY_META: Record<PurityLevel, { label: string; colorClass: string; isOff?: boolean }> = {
+const PURITY_META: Record<PurityLevel, { label: string; colorClass: string }> = {
   100: { label: '100% Max', colorClass: 'text-emerald-300' },
   75: { label: '75% High', colorClass: 'text-teal-300' },
   50: { label: '50% Std', colorClass: 'text-cyan-300' },
   25: { label: '25% Flex', colorClass: 'text-amber-300' },
-  0: { label: '0% NSFW', colorClass: 'text-rose-300', isOff: true },
 };
 
 const WIDTH_MODE_MAP: Record<WidthMode, { maxW: string; label: string }> = {
@@ -107,8 +106,6 @@ export function initGallery(): void {
   const shuffleBtn = document.getElementById('shuffle-random-btn');
   const widthToggleBtn = document.getElementById('width-toggle-btn');
   const gapToggleBtn = document.getElementById('gap-toggle-btn');
-  const purityWrap = document.getElementById('purity-wrap');
-  const purityIcon = document.getElementById('purity-icon');
   const puritySlider = document.getElementById('purity-slider') as HTMLInputElement | null;
   const purityReadout = document.getElementById('purity-readout');
   const cardSizeSlider = document.getElementById('card-size-slider') as HTMLInputElement | null;
@@ -209,20 +206,6 @@ export function initGallery(): void {
     const meta = PURITY_META[level] || PURITY_META[100];
     if (puritySlider) {
       puritySlider.value = String(level);
-      puritySlider.classList.toggle('accent-rose-400', Boolean(meta.isOff));
-      puritySlider.classList.toggle('accent-emerald-400', !meta.isOff);
-    }
-    if (purityWrap) {
-      purityWrap.classList.toggle('border-rose-400/40', Boolean(meta.isOff));
-      purityWrap.classList.toggle('bg-rose-500/12', Boolean(meta.isOff));
-      purityWrap.classList.toggle('text-rose-200', Boolean(meta.isOff));
-      purityWrap.classList.toggle('border-emerald-400/25', !meta.isOff);
-      purityWrap.classList.toggle('bg-emerald-500/8', !meta.isOff);
-      purityWrap.classList.toggle('text-emerald-200', !meta.isOff);
-    }
-    if (purityIcon) {
-      purityIcon.classList.toggle('text-rose-400', Boolean(meta.isOff));
-      purityIcon.classList.toggle('text-emerald-400', !meta.isOff);
     }
     if (purityReadout) {
       purityReadout.textContent = meta.label;

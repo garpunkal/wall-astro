@@ -10,21 +10,6 @@ export const SOURCE_META: Record<
     short: 'WH',
     badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
   },
-  wallpaperhub: {
-    label: 'WallpaperHub',
-    short: 'HUB',
-    badgeClass: 'bg-blue-500/20 text-blue-300 border-blue-400/30',
-  },
-  wallpaperscom: {
-    label: 'Wallpapers.com',
-    short: 'WCOM',
-    badgeClass: 'bg-amber-500/20 text-amber-300 border-amber-400/30',
-  },
-  spotlight: {
-    label: 'Win Spotlight',
-    short: 'WIN',
-    badgeClass: 'bg-sky-500/20 text-sky-300 border-sky-400/30',
-  },
 };
 
 export function escapeHtml(str: string): string {

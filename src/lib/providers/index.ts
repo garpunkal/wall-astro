@@ -8,24 +8,13 @@ import type {
   Wallpaper,
   WallpaperProvider,
 } from '../types';
-import { spotlightProvider } from './spotlight';
 import { wallhavenProvider } from './wallhaven';
-import { wallpaperHubProvider } from './wallpaperhub';
-import { wallpapersComProvider } from './wallpaperscom';
 
 export const PROVIDERS: Record<SourceId, WallpaperProvider> = {
   wallhaven: wallhavenProvider,
-  wallpaperhub: wallpaperHubProvider,
-  wallpaperscom: wallpapersComProvider,
-  spotlight: spotlightProvider,
 };
 
-export const PROVIDER_ORDER: SourceId[] = [
-  'wallhaven',
-  'wallpaperhub',
-  'wallpaperscom',
-  'spotlight',
-];
+export const PROVIDER_ORDER: SourceId[] = ['wallhaven'];
 
 export function isValidSource(source: string): source is SourceId {
   return source in PROVIDERS;

@@ -22,7 +22,7 @@ const VALID_RES = new Set<MinResolutionFilter>([
   '3440x1440',
 ]);
 const VALID_CATEGORIES = new Set<CategoryFilter>(['all', 'general']);
-const VALID_PURITIES = new Set<PurityLevel>([0, 25, 50, 75, 100]);
+const VALID_PURITIES = new Set<PurityLevel>([25, 50, 75, 100]);
 
 export function normalizePurity(raw?: string | number | null): PurityLevel {
   const n = typeof raw === 'number' ? raw : Number.parseInt(String(raw ?? ''), 10);
@@ -31,8 +31,7 @@ export function normalizePurity(raw?: string | number | null): PurityLevel {
     if (n >= 90) return 100;
     if (n >= 65) return 75;
     if (n >= 40) return 50;
-    if (n >= 15) return 25;
-    return 0;
+    return 25;
   }
   return 100;
 }

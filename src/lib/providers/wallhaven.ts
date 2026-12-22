@@ -114,15 +114,6 @@ function getWallhavenPurityConfig(purity: SearchParams['purity'] = 100): {
   allowCategories: Set<string>;
   allowPurities: Set<string>;
 } {
-  if (purity === 0) {
-    return {
-      purityParam: '111',
-      categories: '111',
-      exclusions: '',
-      allowCategories: new Set(['general', 'anime', 'people']),
-      allowPurities: new Set(['sfw', 'sketchy', 'nsfw']),
-    };
-  }
   if (purity >= 100) {
     return {
       purityParam: '100',

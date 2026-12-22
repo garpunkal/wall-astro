@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: wall-astro
+    runtime: node
+    plan: free
+    branch: main
+    autoDeploy: false
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/sources
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: WALLHAVEN_API_KEY
+        sync: false

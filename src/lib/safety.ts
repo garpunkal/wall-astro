@@ -23,9 +23,6 @@ const ALWAYS_BLOCKED_CATEGORIES_RE = /\b(nude|nudity|erotic|glamour|swimwear|lin
 const STRICT_BLOCKED_CATEGORIES_RE = /\b(people|anime)\b/i;
 
 export function isStrictlySafeWallpaper(wp: Wallpaper, purity: PurityLevel = 100): boolean {
-  // 0% disables content filtering (unfiltered / NSFW allowed)
-  if (purity === 0) return true;
-
   const haystack = [wp.title, wp.sourceUrl, wp.fullUrl, ...(wp.tags || [])]
     .filter(Boolean)
     .join(' ');
@@ -58,7 +55,7 @@ export function isStrictlySafeWallpaper(wp: Wallpaper, purity: PurityLevel = 100
   return true;
 }
 
-export function isSafeSearchQuery(q?: string, purity: PurityLevel = 100): boolean {
-  if (!q || purity === 0) return true;
+export function isSafeSearchQuery(q?: string, _purity: PurityLevel = 100): boolean {
+  if (!q) return true;
   return !ALWAYS_BLOCKED_NSFW_RE.test(q);
 }
