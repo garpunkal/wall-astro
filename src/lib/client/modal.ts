@@ -271,7 +271,10 @@ class WallpaperModalController {
     }
 
     const origLink = modal.querySelector<HTMLAnchorElement>('[data-modal-original]');
-    if (origLink) origLink.href = wp.sourceUrl;
+    if (origLink) {
+      origLink.href = wp.sourceUrl;
+      origLink.textContent = `View on ${meta.label} ↗`;
+    }
 
     const detailLink = modal.querySelector<HTMLAnchorElement>('[data-modal-page-link]');
     if (detailLink) detailLink.href = `/wallpaper/${wp.source}/${encodeURIComponent(wp.id)}`;

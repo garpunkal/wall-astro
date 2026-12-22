@@ -15,3 +15,5 @@ services:
         value: 0.0.0.0
       - key: WALLHAVEN_API_KEY
         sync: false
+      - key: PIXABAY_API_KEY
+        sync: false

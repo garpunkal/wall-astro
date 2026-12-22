@@ -5,6 +5,8 @@ export const USER_AGENT = 'WallAstro/0.1 (+https://github.com/garpunkal/wall-ast
 export const ALLOWED_MEDIA_HOSTS = new Set([
   'w.wallhaven.cc',
   'th.wallhaven.cc',
+  'pixabay.com',
+  'cdn.pixabay.com',
 ]);
 
 export function isAllowedMediaUrl(rawUrl: string): boolean {
@@ -15,7 +17,7 @@ export function isAllowedMediaUrl(rawUrl: string): boolean {
     }
     const host = parsed.hostname.toLowerCase();
     if (ALLOWED_MEDIA_HOSTS.has(host)) return true;
-    return host.endsWith('.wallhaven.cc');
+    return host.endsWith('.wallhaven.cc') || host.endsWith('.pixabay.com');
   } catch {
     return false;
   }

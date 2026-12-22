@@ -2,9 +2,10 @@
 
 A Wallhaven.cc-inspired 4K wallpaper browser built with **Astro 5 SSR**, **Tailwind CSS v4**, and **Node.js**.
 
-## Wallpaper Source
+## Wallpaper Sources
 
 - **Wallhaven** — Curated HD, 4K & ultrawide wallpapers via the public Wallhaven API v1 (optional `WALLHAVEN_API_KEY` in `.env` for higher rate limits). *Unofficial client; not affiliated with or endorsed by Wallhaven.*
+- **Pixabay** — Free high-res photos, illustrations & digital art via the official Pixabay API (set `PIXABAY_API_KEY` in `.env`).
 
 ## Features
 

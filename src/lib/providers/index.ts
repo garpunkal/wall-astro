@@ -8,13 +8,15 @@ import type {
   Wallpaper,
   WallpaperProvider,
 } from '../types';
+import { pixabayProvider } from './pixabay';
 import { wallhavenProvider } from './wallhaven';
 
 export const PROVIDERS: Record<SourceId, WallpaperProvider> = {
   wallhaven: wallhavenProvider,
+  pixabay: pixabayProvider,
 };
 
-export const PROVIDER_ORDER: SourceId[] = ['wallhaven'];
+export const PROVIDER_ORDER: SourceId[] = ['wallhaven', 'pixabay'];
 
 export function isValidSource(source: string): source is SourceId {
   return source in PROVIDERS;

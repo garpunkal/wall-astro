@@ -10,6 +10,11 @@ export const SOURCE_META: Record<
     short: 'WH',
     badgeClass: 'bg-cyan-500/20 text-cyan-300 border-cyan-400/30',
   },
+  pixabay: {
+    label: 'Pixabay',
+    short: 'PX',
+    badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
+  },
 };
 
 export function escapeHtml(str: string): string {

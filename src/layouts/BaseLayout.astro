@@ -26,6 +26,13 @@ const {
     <meta name="referrer" content="no-referrer" />
     <title>{title}</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Google Tag Manager -->
+    <script is:inline async src="https://www.googletagmanager.com/gtm.js?id=GTM-562NHTDD"></script>
+    <script is:inline>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+    </script>
     <script is:inline>
       (function () {
         try {
@@ -138,7 +145,25 @@ const {
           <span class="font-semibold text-zinc-300">WallAstro</span> — 4K wallpaper browser built with Astro & Tailwind CSS.
         </p>
         <p>
-          Source: Wallhaven API v1 (unofficial client; not affiliated with or endorsed by Wallhaven)
+          Sources:{' '}
+          <a
+            href="https://wallhaven.cc"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-zinc-300 underline decoration-white/20 underline-offset-2 transition hover:text-cyan-300"
+          >
+            Wallhaven
+          </a>{' '}
+          API v1 (unofficial client) ·{' '}
+          <a
+            href="https://pixabay.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-zinc-300 underline decoration-white/20 underline-offset-2 transition hover:text-cyan-300"
+          >
+            Pixabay
+          </a>{' '}
+          API
         </p>
       </div>
     </footer>
