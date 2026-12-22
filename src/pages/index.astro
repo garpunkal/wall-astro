@@ -24,7 +24,7 @@ const safeJson = JSON.stringify({ params, result }).replace(/</g, '\\u003c');
   searchQuery={params.q || ''}
 >
   <!-- Filter & Sources Toolbar -->
-  <section class="border-b border-white/8 bg-surface-900/75 backdrop-blur-md">
+  <section class="relative z-30 border-b border-white/8 bg-surface-900/75 backdrop-blur-md">
     <div class="wall-container flex flex-col gap-2.5 px-3 py-3 sm:px-5">
       <!-- Row 1: Sources & Presets -->
       <div class="flex flex-wrap items-center justify-between gap-2">

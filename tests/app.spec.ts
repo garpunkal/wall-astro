@@ -71,6 +71,23 @@ test.describe('Pages & UI', () => {
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   });
 
+  test('Color picker popover opens above the wallpaper grid', async ({ page }) => {
+    await page.goto('/');
+
+    const toggle = page.locator('#color-picker-toggle');
+    await toggle.click();
+
+    const popover = page.locator('#color-picker-popover');
+    await expect(popover).toBeVisible();
+
+    const isOnTop = await popover.evaluate((el) => {
+      const rect = el.getBoundingClientRect();
+      const topEl = document.elementFromPoint(rect.left + rect.width / 2, rect.top + 16);
+      return Boolean(topEl && el.contains(topEl));
+    });
+    expect(isOnTop).toBe(true);
+  });
+
   test('Removed providers are not accepted as valid source detail routes', async ({ page }) => {
     const response = await page.goto('/wallpaper/wallpaperscom/123');
     expect(response?.status()).toBe(404);
