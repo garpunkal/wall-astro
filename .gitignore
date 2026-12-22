@@ -14,6 +14,11 @@ pnpm-debug.log*
 .env.production
 !.env.example
 
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+
 # OS
 .DS_Store
 Thumbs.db

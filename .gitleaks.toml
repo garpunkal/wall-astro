@@ -1,0 +1,11 @@
+title = "WallAstro Gitleaks Config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Ignore dependency lockfile and example env placeholders"
+paths = [
+  '''package-lock\.json''',
+  '''\.env\.example''',
+]

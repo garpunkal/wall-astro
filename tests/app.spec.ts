@@ -1,0 +1,78 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('API endpoints & security', () => {
+  test('GET /api/sources returns active sources', async ({ request }) => {
+    const res = await request.get('/api/sources');
+    expect(res.status()).toBe(200);
+    const body = (await res.json()) as { sources: Array<{ id: string; name: string }> };
+    const ids = body.sources.map((s) => s.id);
+    expect(ids).toEqual(['wallhaven', 'pixabay']);
+  });
+
+  test('GET /api/thumb blocks missing and disallowed URLs (SSRF guard)', async ({ request }) => {
+    const missing = await request.get('/api/thumb');
+    expect(missing.status()).toBe(400);
+
+    const blocked = await request.get('/api/thumb?url=https://example.com/evil.jpg');
+    expect(blocked.status()).toBe(400);
+
+    const local = await request.get('/api/thumb?url=http://127.0.0.1:4321/api/sources');
+    expect(local.status()).toBe(400);
+  });
+
+  test('GET /api/download blocks missing and disallowed URLs (SSRF guard)', async ({ request }) => {
+    const missing = await request.get('/api/download');
+    expect(missing.status()).toBe(400);
+
+    const blocked = await request.get('/api/download?url=https://wallpapers.com/test.jpg');
+    expect(blocked.status()).toBe(400);
+  });
+});
+
+test.describe('Pages & UI', () => {
+  test('Home page renders credits, GTM, and purity slider clamped to 25-100', async ({ page }) => {
+    await page.goto('/');
+
+    await expect(page).toHaveTitle(/WallAstro/i);
+
+    // GTM script present
+    const gtmScript = page.locator('script[src*="googletagmanager.com/gtm.js?id=GTM-562NHTDD"]');
+    await expect(gtmScript).toHaveCount(1);
+
+    // Footer source credits
+    const footer = page.locator('footer');
+    await expect(footer.getByRole('link', { name: 'Wallhaven' })).toHaveAttribute(
+      'href',
+      'https://wallhaven.cc',
+    );
+    await expect(footer.getByRole('link', { name: 'Pixabay' })).toHaveAttribute(
+      'href',
+      'https://pixabay.com',
+    );
+
+    // Purity slider has no 0% NSFW option
+    const puritySlider = page.locator('#purity-slider');
+    await expect(puritySlider).toHaveAttribute('min', '25');
+    await expect(puritySlider).toHaveAttribute('max', '100');
+    await expect(page.locator('#purity-readout')).not.toContainText('NSFW');
+  });
+
+  test('Query parameter ?purity=0 is clamped to 25% Flex SFW', async ({ page }) => {
+    await page.goto('/?purity=0');
+
+    const puritySlider = page.locator('#purity-slider');
+    await expect(puritySlider).toHaveValue('25');
+    await expect(page.locator('#purity-readout')).toHaveText('25% Flex');
+  });
+
+  test('Collections page renders cleanly', async ({ page }) => {
+    const response = await page.goto('/collections');
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  });
+
+  test('Removed providers are not accepted as valid source detail routes', async ({ page }) => {
+    const response = await page.goto('/wallpaper/wallpaperscom/123');
+    expect(response?.status()).toBe(404);
+  });
+});
