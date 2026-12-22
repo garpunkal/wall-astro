@@ -33,7 +33,8 @@ interface PixabaySearchResponse {
 }
 
 // Pixabay recommends caching search results for 24h
-const pixabayCache = new TtlCache<PixabaySearchResponse>(120, 24 * 60 * 60 * 1000);
+const pixabayCache = new TtlCache<PixabaySearchResponse>(400, 24 * 60 * 60 * 1000);
+const inflightPixabay = new Map<string, Promise<PixabaySearchResponse>>();
 
 function mapOrientation(ratio?: SearchParams['ratio']): string {
   if (ratio === '9x16') return 'vertical';
@@ -118,25 +119,43 @@ export const pixabayProvider: WallpaperProvider = {
     let data = pixabayCache.get(cacheKey);
 
     if (!data) {
-      const url = new URL('https://pixabay.com/api/');
-      url.searchParams.set('key', apiKey);
-      url.searchParams.set('q', q);
-      url.searchParams.set('image_type', 'all');
-      url.searchParams.set('orientation', orientation);
-      url.searchParams.set('order', order);
-      url.searchParams.set('safesearch', 'true');
-      url.searchParams.set('per_page', String(perPage));
-      url.searchParams.set('page', String(page));
-      if (params.minRes === '3840x2160') {
-        url.searchParams.set('min_width', '2560');
-      } else if (params.minRes === '2560x1440' || params.minRes === '3440x1440') {
-        url.searchParams.set('min_width', '1920');
+      const existing = inflightPixabay.get(cacheKey);
+      if (existing) {
+        data = await existing;
       } else {
-        url.searchParams.set('min_width', '1280');
-      }
+        const url = new URL('https://pixabay.com/api/');
+        url.searchParams.set('key', apiKey);
+        url.searchParams.set('q', q);
+        url.searchParams.set('image_type', 'all');
+        url.searchParams.set('orientation', orientation);
+        url.searchParams.set('order', order);
+        url.searchParams.set('safesearch', 'true');
+        url.searchParams.set('per_page', String(perPage));
+        url.searchParams.set('page', String(page));
+        if (params.minRes === '3840x2160') {
+          url.searchParams.set('min_width', '2560');
+        } else if (params.minRes === '2560x1440' || params.minRes === '3440x1440') {
+          url.searchParams.set('min_width', '1920');
+        } else {
+          url.searchParams.set('min_width', '1280');
+        }
 
-      data = await fetchJson<PixabaySearchResponse>(url.toString());
-      pixabayCache.set(cacheKey, data);
+        const req = fetchJson<PixabaySearchResponse>(url.toString())
+          .then((res) => {
+            pixabayCache.set(cacheKey, res);
+            return res;
+          })
+          .catch((err) => {
+            const stale = pixabayCache.getStale(cacheKey);
+            if (stale) return stale;
+            throw err;
+          })
+          .finally(() => {
+            inflightPixabay.delete(cacheKey);
+          });
+        inflightPixabay.set(cacheKey, req);
+        data = await req;
+      }
     }
 
     const authorLower = author?.toLowerCase();

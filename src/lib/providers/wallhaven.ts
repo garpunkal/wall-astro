@@ -51,7 +51,8 @@ interface WallhavenDetailResponse {
   data: WallhavenItem;
 }
 
-const upstreamPageCache = new TtlCache<WallhavenSearchResponse>(120, 10 * 60 * 1000);
+const upstreamPageCache = new TtlCache<WallhavenSearchResponse>(400, 30 * 60 * 1000);
+const inflightUpstream = new Map<string, Promise<WallhavenSearchResponse>>();
 let lastRequestAt = 0;
 
 function sleep(ms: number): Promise<void> {
@@ -250,9 +251,28 @@ export const wallhavenProvider: WallpaperProvider = {
     const cacheable = !(params.sort === 'random' && !params.seed);
     let res = cacheable ? upstreamPageCache.get(urlStr) : undefined;
     if (!res) {
-      res = await wallhavenFetchJson<WallhavenSearchResponse>(urlStr);
-      if (cacheable && res?.data?.length) {
-        upstreamPageCache.set(urlStr, res);
+      const existing = cacheable ? inflightUpstream.get(urlStr) : undefined;
+      if (existing) {
+        res = await existing;
+      } else {
+        const req = wallhavenFetchJson<WallhavenSearchResponse>(urlStr)
+          .then((data) => {
+            if (cacheable && data?.data?.length) {
+              upstreamPageCache.set(urlStr, data);
+            }
+            return data;
+          })
+          .catch((err) => {
+            // Serve stale cached page instead of failing during rate limits or transient outages
+            const stale = cacheable ? upstreamPageCache.getStale(urlStr) : undefined;
+            if (stale) return stale;
+            throw err;
+          })
+          .finally(() => {
+            inflightUpstream.delete(urlStr);
+          });
+        if (cacheable) inflightUpstream.set(urlStr, req);
+        res = await req;
       }
     }
 

@@ -8,6 +8,13 @@ import { SOURCE_META } from '@/lib/client/ui-helpers';
 const params = parseSearchParams(Astro.url.searchParams);
 const result = await searchWallpapers(params);
 
+Astro.response.headers.set(
+  'Cache-Control',
+  params.sort === 'random' && !params.seed
+    ? 'no-store'
+    : 'public, max-age=60, stale-while-revalidate=300',
+);
+
 const activeNav =
   params.sort === 'toplist'
     ? 'toplist'

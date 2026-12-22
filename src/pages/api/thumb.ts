@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { TtlCache } from '@/lib/cache';
 import { isAllowedMediaUrl, USER_AGENT } from '@/lib/utils';
 
-const thumbCache = new TtlCache<Uint8Array>(300, 60 * 60 * 1000);
+const thumbCache = new TtlCache<Uint8Array>(500, 6 * 60 * 60 * 1000);
 
 export const GET: APIRoute = async ({ url }) => {
   const targetUrl = url.searchParams.get('url') || '';

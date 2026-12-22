@@ -10,6 +10,8 @@ const id = (Astro.params.id || '').trim();
 const wallpaper = isValidSource(rawSource) && id ? await getWallpaperDetail(rawSource, id) : null;
 if (!wallpaper) {
   Astro.response.status = 404;
+} else {
+  Astro.response.headers.set('Cache-Control', 'public, max-age=600, stale-while-revalidate=1800');
 }
 
 const meta = wallpaper ? SOURCE_META[wallpaper.source] : null;

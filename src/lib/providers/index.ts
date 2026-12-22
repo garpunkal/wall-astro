@@ -8,15 +8,24 @@ import type {
   Wallpaper,
   WallpaperProvider,
 } from '../types';
+import { konachanProvider } from './konachan';
+import { openverseProvider } from './openverse';
 import { pixabayProvider } from './pixabay';
 import { wallhavenProvider } from './wallhaven';
 
 export const PROVIDERS: Record<SourceId, WallpaperProvider> = {
   wallhaven: wallhavenProvider,
   pixabay: pixabayProvider,
+  konachan: konachanProvider,
+  openverse: openverseProvider,
 };
 
-export const PROVIDER_ORDER: SourceId[] = ['wallhaven', 'pixabay'];
+export const PROVIDER_ORDER: SourceId[] = [
+  'wallhaven',
+  'pixabay',
+  'konachan',
+  'openverse',
+];
 
 export function isValidSource(source: string): source is SourceId {
   return source in PROVIDERS;
@@ -58,6 +67,17 @@ function interleaveResults(buckets: Wallpaper[][]): Wallpaper[] {
   return result;
 }
 
+const inflightSearches = new Map<string, Promise<AggregatedSearchResult>>();
+const inflightDetails = new Map<string, Promise<Wallpaper | null>>();
+
+function getSearchCacheTtlMs(params: SearchParams): number {
+  // Stable queries (author pages, toplist, most viewed) change slowly
+  if (params.author || params.sort === 'toplist' || params.sort === 'views') {
+    return 60 * 60 * 1000;
+  }
+  return 15 * 60 * 1000;
+}
+
 export async function searchWallpapers(params: SearchParams): Promise<AggregatedSearchResult> {
   const statuses = getSourceStatuses();
   const page = Math.max(1, params.page || 1);
@@ -90,67 +110,84 @@ export async function searchWallpapers(params: SearchParams): Promise<Aggregated
     if (cached) {
       return { ...cached, sources: statuses };
     }
-  }
-
-  const perSourceLimit =
-    effectiveSources.length === 1
-      ? 24
-      : effectiveSources.length === 2
-        ? 14
-        : effectiveSources.length <= 4
-          ? 8
-          : 6;
-  const warnings: Array<{ source: SourceId; message: string }> = [];
-
-  const settled = await Promise.allSettled(
-    effectiveSources.map(async (sourceId) => {
-      const provider = PROVIDERS[sourceId];
-      const result = await provider.search({ ...params, purity, page }, perSourceLimit);
-      return { sourceId, result };
-    }),
-  );
-
-  const buckets: Wallpaper[][] = [];
-  let hasMore = false;
-  let nextSeed = params.seed;
-
-  for (let idx = 0; idx < settled.length; idx++) {
-    const outcome = settled[idx];
-    const sourceId = effectiveSources[idx];
-    if (outcome.status === 'fulfilled') {
-      const safeItems = outcome.value.result.items.filter((item) =>
-        isStrictlySafeWallpaper(item, purity),
-      );
-      buckets.push(safeItems);
-      if (outcome.value.result.hasMore) hasMore = true;
-      if (outcome.value.result.seed) nextSeed = outcome.value.result.seed;
-    } else {
-      const msg =
-        outcome.reason instanceof Error ? outcome.reason.message : 'Source request failed';
-      warnings.push({
-        source: sourceId,
-        message: msg,
-      });
+    const existing = inflightSearches.get(cacheKey);
+    if (existing) {
+      const shared = await existing;
+      return { ...shared, sources: statuses };
     }
   }
 
-  const items = interleaveResults(buckets);
+  const runSearch = async (): Promise<AggregatedSearchResult> => {
+    const perSourceLimit =
+      effectiveSources.length === 1
+        ? 24
+        : effectiveSources.length === 2
+          ? 14
+          : effectiveSources.length <= 4
+            ? 8
+            : 6;
+    const warnings: Array<{ source: SourceId; message: string }> = [];
 
-  const response: AggregatedSearchResult = {
-    items,
-    page,
-    hasMore,
-    seed: nextSeed,
-    sources: statuses,
-    activeSources: effectiveSources,
-    warnings,
+    const settled = await Promise.allSettled(
+      effectiveSources.map(async (sourceId) => {
+        const provider = PROVIDERS[sourceId];
+        const result = await provider.search({ ...params, purity, page }, perSourceLimit);
+        return { sourceId, result };
+      }),
+    );
+
+    const buckets: Wallpaper[][] = [];
+    let hasMore = false;
+    let nextSeed = params.seed;
+
+    for (let idx = 0; idx < settled.length; idx++) {
+      const outcome = settled[idx];
+      const sourceId = effectiveSources[idx];
+      if (outcome.status === 'fulfilled') {
+        const safeItems = outcome.value.result.items.filter((item) =>
+          isStrictlySafeWallpaper(item, purity),
+        );
+        buckets.push(safeItems);
+        if (outcome.value.result.hasMore) hasMore = true;
+        if (outcome.value.result.seed) nextSeed = outcome.value.result.seed;
+      } else {
+        const msg =
+          outcome.reason instanceof Error ? outcome.reason.message : 'Source request failed';
+        warnings.push({
+          source: sourceId,
+          message: msg,
+        });
+      }
+    }
+
+    const items = interleaveResults(buckets);
+
+    const response: AggregatedSearchResult = {
+      items,
+      page,
+      hasMore,
+      seed: nextSeed,
+      sources: statuses,
+      activeSources: effectiveSources,
+      warnings,
+    };
+
+    if (cacheable && items.length > 0) {
+      searchCache.set(cacheKey, response, getSearchCacheTtlMs(params));
+    }
+
+    return response;
   };
 
-  if (cacheable && items.length > 0) {
-    searchCache.set(cacheKey, response);
+  if (!cacheable) {
+    return runSearch();
   }
 
-  return response;
+  const promise = runSearch().finally(() => {
+    inflightSearches.delete(cacheKey);
+  });
+  inflightSearches.set(cacheKey, promise);
+  return promise;
 }
 
 export async function getWallpaperDetail(source: SourceId, id: string): Promise<Wallpaper | null> {
@@ -158,13 +195,23 @@ export async function getWallpaperDetail(source: SourceId, id: string): Promise<
   const cached = detailCache.get(key) as Wallpaper | undefined;
   if (cached) return cached;
 
+  const existing = inflightDetails.get(key);
+  if (existing) return existing;
+
   const provider = PROVIDERS[source];
   if (!provider) return null;
 
-  const detail = await provider.getById(id);
-  if (!detail) {
-    return null;
-  }
-  detailCache.set(key, detail);
-  return detail;
+  const promise = provider
+    .getById(id)
+    .then((detail) => {
+      if (detail) {
+        detailCache.set(key, detail);
+      }
+      return detail;
+    })
+    .finally(() => {
+      inflightDetails.delete(key);
+    });
+  inflightDetails.set(key, promise);
+  return promise;
 }

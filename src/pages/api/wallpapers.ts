@@ -9,7 +9,7 @@ export const GET: APIRoute = async ({ url }) => {
     const cacheHeader =
       params.sort === 'random' && !params.seed
         ? 'no-store'
-        : 'public, max-age=120, stale-while-revalidate=300';
+        : 'public, max-age=300, stale-while-revalidate=900';
 
     return new Response(JSON.stringify(result), {
       status: 200,

@@ -6,7 +6,7 @@ test.describe('API endpoints & security', () => {
     expect(res.status()).toBe(200);
     const body = (await res.json()) as { sources: Array<{ id: string; name: string }> };
     const ids = body.sources.map((s) => s.id);
-    expect(ids).toEqual(['wallhaven', 'pixabay']);
+    expect(ids).toEqual(['wallhaven', 'pixabay', 'konachan', 'openverse']);
   });
 
   test('GET /api/thumb blocks missing and disallowed URLs (SSRF guard)', async ({ request }) => {

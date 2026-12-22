@@ -17,10 +17,18 @@ export class TtlCache<T> {
     const entry = this.store.get(key);
     if (!entry) return undefined;
     if (Date.now() > entry.expiresAt) {
-      this.store.delete(key);
       return undefined;
     }
     // Refresh recency for LRU behavior
+    this.store.delete(key);
+    this.store.set(key, entry);
+    return entry.value;
+  }
+
+  /** Return a cached value even if its TTL has expired (useful as a fallback on upstream 429/errors). */
+  getStale(key: string): T | undefined {
+    const entry = this.store.get(key);
+    if (!entry) return undefined;
     this.store.delete(key);
     this.store.set(key, entry);
     return entry.value;
@@ -46,5 +54,5 @@ export class TtlCache<T> {
   }
 }
 
-export const searchCache = new TtlCache<unknown>(200, 4 * 60 * 1000);
-export const detailCache = new TtlCache<unknown>(400, 30 * 60 * 1000);
+export const searchCache = new TtlCache<unknown>(500, 15 * 60 * 1000);
+export const detailCache = new TtlCache<unknown>(1000, 6 * 60 * 60 * 1000);

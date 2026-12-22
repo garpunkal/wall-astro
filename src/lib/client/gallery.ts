@@ -87,6 +87,32 @@ export function initGallery(): void {
   let lastAutoLoadAt = 0;
   let autoLoadTimer: number | null = null;
 
+  const CLIENT_CACHE_TTL_MS = 15 * 60 * 1000;
+  const CLIENT_CACHE_MAX = 80;
+  const clientSearchCache = new Map<string, { data: AggregatedSearchResult; expiresAt: number }>();
+
+  function getCachedSearch(key: string): AggregatedSearchResult | undefined {
+    const entry = clientSearchCache.get(key);
+    if (!entry) return undefined;
+    if (Date.now() > entry.expiresAt) {
+      clientSearchCache.delete(key);
+      return undefined;
+    }
+    clientSearchCache.delete(key);
+    clientSearchCache.set(key, entry);
+    return entry.data;
+  }
+
+  function setCachedSearch(key: string, data: AggregatedSearchResult): void {
+    if (clientSearchCache.has(key)) {
+      clientSearchCache.delete(key);
+    } else if (clientSearchCache.size >= CLIENT_CACHE_MAX) {
+      const oldest = clientSearchCache.keys().next().value;
+      if (oldest !== undefined) clientSearchCache.delete(oldest);
+    }
+    clientSearchCache.set(key, { data, expiresAt: Date.now() + CLIENT_CACHE_TTL_MS });
+  }
+
   const sentinel = document.getElementById('scroll-sentinel');
   const loadMoreBtn = document.getElementById('load-more-btn') as HTMLButtonElement | null;
   const loadingIndicator = document.getElementById('loading-indicator');
@@ -484,12 +510,21 @@ export function initGallery(): void {
 
     try {
       const sp = buildQueryParams(page);
-      const res = await fetch(`/api/wallpapers?${sp.toString()}`, {
-        signal: currentCtrl.signal,
-      });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as AggregatedSearchResult;
-      if (abortCtrl !== currentCtrl) return;
+      const cacheKey = sp.toString();
+      const cacheable = !(state.sort === 'random' && !state.seed);
+      let data = cacheable ? getCachedSearch(cacheKey) : undefined;
+
+      if (!data) {
+        const res = await fetch(`/api/wallpapers?${cacheKey}`, {
+          signal: currentCtrl.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        data = (await res.json()) as AggregatedSearchResult;
+        if (abortCtrl !== currentCtrl) return;
+        if (cacheable && (data.items?.length || 0) > 0) {
+          setCachedSearch(cacheKey, data);
+        }
+      }
 
       const existingUids = new Set(state.items.map((i) => i.uid));
       const freshItems = (data.items || []).filter((i) => !existingUids.has(i.uid));
@@ -590,6 +625,9 @@ export function initGallery(): void {
   updateColorButtonUI();
   updatePurityUI(state.purity);
   updateAuthorUI(Boolean(state.author));
+  if (!(state.sort === 'random' && !state.seed) && state.items.length > 0) {
+    setCachedSearch(buildQueryParams(state.page).toString(), bootstrap.result);
+  }
   if (state.author && grid) {
     grid.classList.add('grid-author-enter');
     window.setTimeout(() => grid.classList.remove('grid-author-enter'), 650);

@@ -15,6 +15,16 @@ export const SOURCE_META: Record<
     short: 'PX',
     badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30',
   },
+  konachan: {
+    label: 'Konachan',
+    short: 'KC',
+    badgeClass: 'bg-pink-500/20 text-pink-300 border-pink-400/30',
+  },
+  openverse: {
+    label: 'Openverse',
+    short: 'OV',
+    badgeClass: 'bg-violet-500/20 text-violet-300 border-violet-400/30',
+  },
 };
 
 export function escapeHtml(str: string): string {

@@ -1,4 +1,4 @@
-export type SourceId = 'wallhaven' | 'pixabay';
+export type SourceId = 'wallhaven' | 'pixabay' | 'konachan' | 'openverse';
 
 export type SourceGroup = 'curated';
 
