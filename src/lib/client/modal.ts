@@ -251,7 +251,8 @@ class WallpaperModalController {
       if (wp.author) {
         authorWrap.classList.remove('hidden');
         authorEl.textContent = wp.author;
-        authorEl.href = wp.authorUrl || wp.sourceUrl;
+        authorEl.href = `/?sources=${encodeURIComponent(wp.source)}&author=${encodeURIComponent(wp.author)}`;
+        authorEl.title = `View more wallpapers by ${wp.author}`;
       } else {
         authorWrap.classList.add('hidden');
       }

@@ -69,7 +69,7 @@ export async function searchWallpapers(params: SearchParams): Promise<Aggregated
   const effectiveSources: SourceId[] =
     activeSources.length > 0 ? activeSources : ['wallhaven'];
 
-  const purity = params.purity ?? 100;
+  const purity = params.purity ?? 25;
 
   if (!isSafeSearchQuery(params.q, purity)) {
     return {

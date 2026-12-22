@@ -107,7 +107,7 @@ const STRICT_EXCLUSIONS = `${BASE_SAFE_EXCLUSIONS} -waifu -anime -cosplay -glamo
 
 const ULTRA_EXCLUSIONS = `${STRICT_EXCLUSIONS} -woman -women -girl -girls -portrait -model -person -people`;
 
-function getWallhavenPurityConfig(purity: SearchParams['purity'] = 100): {
+function getWallhavenPurityConfig(purity: SearchParams['purity'] = 25): {
   purityParam: string;
   categories: string;
   exclusions: string;
@@ -206,7 +206,7 @@ export const wallhavenProvider: WallpaperProvider = {
   group: 'curated',
 
   async search(params: SearchParams, limit: number): Promise<ProviderSearchResult> {
-    const cfg = getWallhavenPurityConfig(params.purity ?? 100);
+    const cfg = getWallhavenPurityConfig(params.purity ?? 25);
     const appPage = Math.max(1, params.page || 1);
 
     // Wallhaven always returns 24 items per API page. Buffer and slice across virtual pages
@@ -224,7 +224,8 @@ export const wallhavenProvider: WallpaperProvider = {
     url.searchParams.set('page', String(whPage));
 
     const userQuery = params.q?.trim();
-    const combinedQuery = [userQuery, cfg.exclusions].filter(Boolean).join(' ');
+    const authorQuery = params.author?.trim() ? `@${params.author.trim().replace(/^@/, '')}` : '';
+    const combinedQuery = [authorQuery, userQuery, cfg.exclusions].filter(Boolean).join(' ');
     if (combinedQuery) {
       url.searchParams.set('q', combinedQuery);
     }

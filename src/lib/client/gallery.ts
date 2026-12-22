@@ -65,6 +65,7 @@ export function initGallery(): void {
 
   const state = {
     q: bootstrap.params.q || '',
+    author: bootstrap.params.author || '',
     sources: new Set<SourceId>(bootstrap.result.activeSources || ['wallhaven']),
     sort: (bootstrap.params.sort || 'latest') as SortOption,
     topRange: (bootstrap.params.topRange || '1M') as TopRange,
@@ -72,7 +73,7 @@ export function initGallery(): void {
     ratio: (bootstrap.params.ratio || '') as AspectRatioFilter,
     category: (bootstrap.params.category || 'all') as CategoryFilter,
     color: bootstrap.params.color || '',
-    purity: (bootstrap.params.purity ?? 100) as PurityLevel,
+    purity: (bootstrap.params.purity ?? 25) as PurityLevel,
     page: bootstrap.result.page || 1,
     seed: bootstrap.result.seed || '',
     hasMore: Boolean(bootstrap.result.hasMore),
@@ -103,6 +104,9 @@ export function initGallery(): void {
   const colorSwatchPreview = document.getElementById('color-swatch-preview');
   const colorLabel = document.getElementById('color-picker-label');
   const resetBtn = document.getElementById('reset-filters-btn');
+  const activeAuthorChip = document.getElementById('active-author-chip');
+  const activeAuthorName = document.getElementById('active-author-name');
+  const clearAuthorBtn = document.getElementById('clear-author-btn');
   const shuffleBtn = document.getElementById('shuffle-random-btn');
   const widthToggleBtn = document.getElementById('width-toggle-btn');
   const gapToggleBtn = document.getElementById('gap-toggle-btn');
@@ -203,7 +207,7 @@ export function initGallery(): void {
   }
 
   function updatePurityUI(level: PurityLevel) {
-    const meta = PURITY_META[level] || PURITY_META[100];
+    const meta = PURITY_META[level] || PURITY_META[25];
     if (puritySlider) {
       puritySlider.value = String(level);
     }
@@ -335,9 +339,18 @@ export function initGallery(): void {
     syncCardFavoriteState(grid!);
   }
 
+  function updateAuthorUI() {
+    if (!activeAuthorChip || !activeAuthorName) return;
+    const hasAuthor = Boolean(state.author);
+    activeAuthorChip.classList.toggle('hidden', !hasAuthor);
+    activeAuthorChip.classList.toggle('inline-flex', hasAuthor);
+    activeAuthorName.textContent = state.author;
+  }
+
   function buildQueryParams(page: number): URLSearchParams {
     const sp = new URLSearchParams();
     if (state.q) sp.set('q', state.q);
+    if (state.author) sp.set('author', state.author);
     if (state.sources.size > 0) sp.set('sources', Array.from(state.sources).join(','));
     if (state.sort && state.sort !== 'latest') sp.set('sort', state.sort);
     if (state.sort === 'toplist' && state.topRange) sp.set('topRange', state.topRange);
@@ -345,7 +358,7 @@ export function initGallery(): void {
     if (state.ratio) sp.set('ratio', state.ratio);
     if (state.category && state.category !== 'all') sp.set('category', state.category);
     if (state.color) sp.set('color', state.color.replace(/^#/, ''));
-    if (state.purity !== 100) sp.set('purity', String(state.purity));
+    if (state.purity !== 25) sp.set('purity', String(state.purity));
     if (page > 1) sp.set('page', String(page));
     if (state.sort === 'random' && state.seed && page > 1) sp.set('seed', state.seed);
     return sp;
@@ -531,6 +544,7 @@ export function initGallery(): void {
   updateSortSpecificUI();
   updateColorButtonUI();
   updatePurityUI(state.purity);
+  updateAuthorUI();
   updateCountLabel();
 
   // Restore saved purity preference if URL didn't explicitly specify ?purity=
@@ -675,19 +689,26 @@ export function initGallery(): void {
     fetchPage(1, true);
   });
 
+  clearAuthorBtn?.addEventListener('click', () => {
+    state.author = '';
+    updateAuthorUI();
+    fetchPage(1, true);
+  });
+
   // Reset all filters
   resetBtn?.addEventListener('click', () => {
     state.q = '';
+    state.author = '';
     state.sort = 'latest';
     state.topRange = '1M';
     state.minRes = '';
     state.ratio = '';
     state.category = 'all';
     state.color = '';
-    state.purity = 100;
+    state.purity = 25;
     state.seed = '';
     try {
-      localStorage.setItem(PURITY_KEY, '100');
+      localStorage.setItem(PURITY_KEY, '25');
     } catch {
       // ignore
     }
@@ -706,7 +727,8 @@ export function initGallery(): void {
     updateSourceChipsUI();
     updateSortSpecificUI();
     updateColorButtonUI();
-    updatePurityUI(100);
+    updatePurityUI(25);
+    updateAuthorUI();
     fetchPage(1, true);
   });
 

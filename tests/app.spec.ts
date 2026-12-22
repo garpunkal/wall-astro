@@ -52,11 +52,17 @@ test.describe('Pages & UI', () => {
       'https://pixabay.com',
     );
 
-    // Purity slider has no 0% NSFW option
+    // Purity slider has no 0% NSFW option and defaults to 25% Flex SFW
     const puritySlider = page.locator('#purity-slider');
     await expect(puritySlider).toHaveAttribute('min', '25');
     await expect(puritySlider).toHaveAttribute('max', '100');
+    await expect(puritySlider).toHaveValue('25');
+    await expect(page.locator('#purity-readout')).toHaveText('25% Flex');
     await expect(page.locator('#purity-readout')).not.toContainText('NSFW');
+
+    // Default sources: Wallhaven active, Pixabay inactive
+    await expect(page.locator('[data-source-chip="wallhaven"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('[data-source-chip="pixabay"]')).toHaveAttribute('aria-pressed', 'false');
   });
 
   test('Query parameter ?purity=0 is clamped to 25% Flex SFW', async ({ page }) => {
@@ -88,6 +94,18 @@ test.describe('Pages & UI', () => {
       return Boolean(topEl && el.contains(topEl));
     });
     expect(isOnTop).toBe(true);
+  });
+
+  test('Author query parameter displays active author chip and can be cleared', async ({ page }) => {
+    await page.goto('/?sources=wallhaven&author=testauthor');
+
+    const chip = page.locator('#active-author-chip');
+    await expect(chip).toBeVisible();
+    await expect(page.locator('#active-author-name')).toHaveText('testauthor');
+
+    await page.locator('#clear-author-btn').click();
+    await expect(chip).toBeHidden();
+    await expect(page).not.toHaveURL(/author=/);
   });
 
   test('Removed providers are not accepted as valid source detail routes', async ({ page }) => {

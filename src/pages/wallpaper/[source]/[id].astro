@@ -145,9 +145,8 @@ const safeWpJson = wallpaper ? JSON.stringify(wallpaper).replace(/</g, '\\u003c'
               <div class="mt-3 border-t border-white/6 pt-2.5 text-xs">
                 <span class="text-zinc-500">Credit: </span>
                 <a
-                  href={wallpaper.authorUrl || wallpaper.sourceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`/?sources=${encodeURIComponent(wallpaper.source)}&author=${encodeURIComponent(wallpaper.author)}`}
+                  title={`View more wallpapers by ${wallpaper.author}`}
                   class="font-medium text-cyan-300 hover:underline"
                 >
                   {wallpaper.author}

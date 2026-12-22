@@ -42,6 +42,7 @@ export interface Wallpaper {
 
 export interface SearchParams {
   q?: string;
+  author?: string;
   sources?: SourceId[];
   sort?: SortOption;
   topRange?: TopRange;

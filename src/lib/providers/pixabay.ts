@@ -97,7 +97,7 @@ export const pixabayProvider: WallpaperProvider = {
   name: 'Pixabay',
   shortName: 'PX',
   description: 'Free high-res photos, digital art & illustrations via Pixabay API',
-  defaultEnabled: true,
+  defaultEnabled: false,
   accentColor: '#34d399',
   group: 'curated',
 
@@ -109,11 +109,12 @@ export const pixabayProvider: WallpaperProvider = {
 
     const page = Math.max(1, params.page || 1);
     const perPage = Math.min(40, Math.max(3, limit));
-    const q = params.q?.trim() || 'wallpaper landscape 4k';
+    const author = params.author?.trim();
+    const q = params.q?.trim() || author || 'wallpaper landscape 4k';
     const order = params.sort === 'latest' ? 'latest' : 'popular';
     const orientation = mapOrientation(params.ratio);
 
-    const cacheKey = `${q}|${page}|${perPage}|${order}|${orientation}`;
+    const cacheKey = `${q}|${author || ''}|${page}|${perPage}|${order}|${orientation}`;
     let data = pixabayCache.get(cacheKey);
 
     if (!data) {
@@ -138,7 +139,9 @@ export const pixabayProvider: WallpaperProvider = {
       pixabayCache.set(cacheKey, data);
     }
 
+    const authorLower = author?.toLowerCase();
     const items = (data.hits || [])
+      .filter((hit) => !authorLower || hit.user?.toLowerCase() === authorLower)
       .map(mapHit)
       .filter((wp): wp is Wallpaper => Boolean(wp))
       .filter((wp) => matchesResolution(wp.width, wp.height, params.minRes))

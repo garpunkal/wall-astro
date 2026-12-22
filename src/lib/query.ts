@@ -33,11 +33,12 @@ export function normalizePurity(raw?: string | number | null): PurityLevel {
     if (n >= 40) return 50;
     return 25;
   }
-  return 100;
+  return 25;
 }
 
 export function parseSearchParams(sp: URLSearchParams): SearchParams {
   const q = sp.get('q')?.trim() || undefined;
+  const author = sp.get('author')?.trim().replace(/^@/, '') || undefined;
 
   const rawSources = sp.get('sources') || sp.get('source') || '';
   const sources: SourceId[] | undefined = rawSources
@@ -72,6 +73,7 @@ export function parseSearchParams(sp: URLSearchParams): SearchParams {
 
   return {
     q,
+    author,
     sources: sources && sources.length > 0 ? sources : undefined,
     sort,
     topRange,
