@@ -14,6 +14,7 @@ import type {
 import { COLLECTIONS_EVENT, toggleFavorite } from './collections';
 import { SELECT_AUTHOR_EVENT, type SelectAuthorDetail, wallpaperModal } from './modal';
 import {
+  attachCardContextMenu,
   createWallpaperCardElement,
   escapeHtml,
   showToast,
@@ -611,7 +612,11 @@ export function initGallery(): void {
       }
     }
 
+    attachCardContextMenu(card, wp);
     card.addEventListener('click', () => handleOpen(wp));
+    card.querySelector('[data-download-btn]')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+    });
     card.querySelector('[data-fav-btn]')?.addEventListener('click', (e) => {
       e.stopPropagation();
       handleToggleFav(wp);

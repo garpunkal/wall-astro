@@ -111,6 +111,20 @@ export function createWallpaperCardElement(
               </button>`
             : ''
         }
+        <a
+          href="${escapeHtml(buildDownloadUrl(wp))}"
+          download
+          data-download-btn
+          aria-label="Download full-res wallpaper"
+          title="Download full-res"
+          class="flex h-7 w-7 items-center justify-center rounded-md border border-white/15 bg-black/65 text-zinc-200 backdrop-blur-md transition hover:border-cyan-400/50 hover:text-cyan-200"
+        >
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" x2="12" y1="15" y2="3"/>
+          </svg>
+        </a>
         <button
           type="button"
           data-fav-btn
@@ -164,6 +178,11 @@ export function createWallpaperCardElement(
     }
   }
 
+  const dlBtn = article.querySelector('[data-download-btn]');
+  dlBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
   const favBtn = article.querySelector('[data-fav-btn]');
   favBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -176,11 +195,142 @@ export function createWallpaperCardElement(
     options?.onRemove?.(wp);
   });
 
+  attachCardContextMenu(article, wp);
+
   article.addEventListener('click', () => {
     options?.onOpen?.(wp);
   });
 
   return article;
+}
+
+let contextMenuEl: HTMLDivElement | null = null;
+let contextMenuBound = false;
+
+function hideCardContextMenu(): void {
+  contextMenuEl?.classList.add('hidden');
+}
+
+function ensureContextMenu(): HTMLDivElement {
+  if (contextMenuEl) return contextMenuEl;
+  const el = document.createElement('div');
+  el.id = 'wall-context-menu';
+  el.role = 'menu';
+  el.className =
+    'fixed z-[120] hidden min-w-[210px] overflow-hidden rounded-xl border border-white/12 bg-surface-900/95 p-1.5 text-xs text-zinc-200 shadow-2xl backdrop-blur-md';
+  document.body.appendChild(el);
+  contextMenuEl = el;
+
+  if (!contextMenuBound) {
+    contextMenuBound = true;
+    document.addEventListener('click', (e) => {
+      if (contextMenuEl && !contextMenuEl.contains(e.target as Node)) {
+        hideCardContextMenu();
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') hideCardContextMenu();
+    });
+    window.addEventListener('scroll', hideCardContextMenu, { passive: true });
+    window.addEventListener('resize', hideCardContextMenu, { passive: true });
+  }
+
+  return el;
+}
+
+export function attachCardContextMenu(card: HTMLElement, wp: Wallpaper): void {
+  card.addEventListener('contextmenu', (e) => {
+    if (e.shiftKey) return;
+    e.preventDefault();
+    const menu = ensureContextMenu();
+    const dlUrl = buildDownloadUrl(wp);
+    const fullUrl = wp.fullUrl || wp.previewUrl || wp.thumbUrl;
+    const detailUrl = `/wallpaper/${wp.source}/${encodeURIComponent(wp.id)}`;
+    const resLabel = wp.width && wp.height ? `${wp.width}×${wp.height}` : '';
+
+    menu.innerHTML = `
+      <a
+        href="${escapeHtml(dlUrl)}"
+        download
+        role="menuitem"
+        data-ctx-action
+        class="flex items-center justify-between gap-3 rounded-lg px-2.5 py-2 font-medium text-cyan-200 transition hover:bg-cyan-500/15"
+      >
+        <span class="flex items-center gap-2">
+          <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" x2="12" y1="15" y2="3"/>
+          </svg>
+          Save Full-Res Image
+        </span>
+        ${resLabel ? `<span class="font-mono text-[10px] text-cyan-300/75">${escapeHtml(resLabel)}</span>` : ''}
+      </a>
+      <a
+        href="${escapeHtml(fullUrl)}"
+        target="_blank"
+        rel="noopener noreferrer"
+        role="menuitem"
+        data-ctx-action
+        class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-zinc-200 transition hover:bg-white/8"
+      >
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+          <polyline points="15 3 21 3 21 9"/>
+          <line x1="10" x2="21" y1="14" y2="3"/>
+        </svg>
+        Open Full Image
+      </a>
+      <button
+        type="button"
+        role="menuitem"
+        data-ctx-copy
+        class="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-zinc-200 transition hover:bg-white/8"
+      >
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+          <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+        </svg>
+        Copy Full-Res Link
+      </button>
+      <a
+        href="${escapeHtml(detailUrl)}"
+        role="menuitem"
+        data-ctx-action
+        class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-zinc-200 transition hover:bg-white/8"
+      >
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 16v-4M12 8h.01"/>
+        </svg>
+        View Details
+      </a>
+      <div class="mt-1 border-t border-white/8 px-2.5 pt-1.5 pb-0.5 text-[10px] text-zinc-500">
+        Shift + right-click for browser menu
+      </div>
+    `;
+
+    menu.querySelectorAll('[data-ctx-action]').forEach((item) => {
+      item.addEventListener('click', () => hideCardContextMenu());
+    });
+    menu.querySelector('[data-ctx-copy]')?.addEventListener('click', async () => {
+      hideCardContextMenu();
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+        showToast('Full-res image link copied', 'success');
+      } catch {
+        showToast('Could not copy link', 'error');
+      }
+    });
+
+    menu.classList.remove('hidden');
+    const pad = 8;
+    const rect = menu.getBoundingClientRect();
+    const x = Math.min(e.clientX, window.innerWidth - rect.width - pad);
+    const y = Math.min(e.clientY, window.innerHeight - rect.height - pad);
+    menu.style.left = `${Math.max(pad, x)}px`;
+    menu.style.top = `${Math.max(pad, y)}px`;
+  });
 }
 
 export function syncCardFavoriteState(root: ParentNode = document): void {
